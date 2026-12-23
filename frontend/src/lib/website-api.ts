@@ -133,25 +133,33 @@ export function proposeReservationCancellation(reservationCode: string, idempote
 }
 
 export async function getAction(actionId: string): Promise<ActionResponse> {
-  return requestJson(`/api/reservations/actions/${encodeURIComponent(actionId)}`);
+  const payload: unknown = await requestJson(`/api/reservations/actions/${encodeURIComponent(actionId)}`);
+  const row = object(payload);
+  const action = object(row?.action);
+  if (!row || !action || typeof row.request_id !== "string" || typeof action.id !== "string" || (action.action !== "create_reservation" && action.action !== "cancel_reservation") || typeof action.status !== "string" || typeof action.expires_at !== "string") fail("reservation action");
+  let reservation: ActionCard["reservation"] = null;
+  if (action.reservation !== null && action.reservation !== undefined) {
+    const details = object(action.reservation);
+    if (!details || typeof details.date !== "string" || typeof details.local_time !== "string" || typeof details.timezone !== "string" || typeof details.party_size !== "number") fail("reservation details");
+    reservation = { date: details.date, local_time: details.local_time, timezone: details.timezone, party_size: details.party_size };
+  }
+  return { action: { id: action.id, action: action.action, status: action.status, expires_at: action.expires_at, reservation, reservation_code: typeof action.reservation_code === "string" ? action.reservation_code : null }, request_id: row.request_id };
 }
 
 export async function confirmAction(actionId: string): Promise<ConfirmResponse> {
-  return requestJson(`/api/reservations/actions/${encodeURIComponent(actionId)}/confirm`, { method: "POST" });
+  const payload: unknown = await requestJson(`/api/reservations/actions/${encodeURIComponent(actionId)}/confirm`, { method: "POST" });
+  const row = object(payload);
+  if (!row || (row.status !== "confirmed" && row.status !== "cancelled") || typeof row.reservation_id !== "string" || typeof row.request_id !== "string") fail("confirmation result");
+  return { status: row.status, reservation_id: row.reservation_id, reservation_code: typeof row.reservation_code === "string" ? row.reservation_code : null, request_id: row.request_id };
 }
 
 export async function rejectAction(actionId: string): Promise<void> {
-  const response = await fetch(`/api/reservations/actions/${encodeURIComponent(actionId)}/reject`, {
-    method: "POST", cache: "no-store", signal: AbortSignal.timeout(30_000),
-  }).catch(() => { throw new WebsiteApiError("The request timed out or the service is offline.", 503, "backend_unavailable"); });
-  if (!response.ok) {
-    const payload: unknown = await response.json().catch(() => null);
-    const body = object(payload);
-    const error = object(body?.error);
-    throw new WebsiteApiError(typeof error?.message === "string" ? error.message : "The request could not be completed.", response.status, typeof error?.code === "string" ? error.code : "request_failed");
-  }
+  await requestJson<void>(`/api/reservations/actions/${encodeURIComponent(actionId)}/reject`, { method: "POST" });
 }
 
 export async function createHandoff(reason: "customer_request" | "allergy_question" | "service_issue" | "other", summary: string): Promise<HandoffResponse> {
-  return requestJson("/api/handoffs", { method: "POST", body: JSON.stringify({ reason, summary }) });
+  const payload: unknown = await requestJson("/api/handoffs", { method: "POST", body: JSON.stringify({ reason, summary }) });
+  const row = object(payload);
+  if (!row || typeof row.ticket_reference !== "string" || typeof row.request_id !== "string" || !["open", "in_progress", "resolved"].includes(String(row.status))) fail("handoff response");
+  return { ticket_reference: row.ticket_reference, status: row.status as HandoffResponse["status"], request_id: row.request_id };
 }
