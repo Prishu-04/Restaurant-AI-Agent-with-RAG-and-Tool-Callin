@@ -56,8 +56,9 @@ test("order details render only for an owner-scoped successful lookup", async ({
 test("reservation stays proposed until explicit rejection reaches the backend", async ({ page }) => {
   let confirmationCalls = 0;
   let rejectionCalls = 0;
+  let availabilityCalls = 0;
   await page.route("**/api/reservations/availability", async (route) => {
-    console.log("availability route hit", route.request().url(), route.request().postData());
+    availabilityCalls += 1;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok", data: { available: true } }) });
   });
   await page.route("**/api/reservations/proposals", (route) => route.fulfill({ json: { status: "ok", data: { id: proposalId, action_type: "create_reservation", status: "proposed", expires_at: proposedAction.expires_at } } }));
@@ -67,8 +68,9 @@ test("reservation stays proposed until explicit rejection reaches the backend", 
 
   await page.goto("/reservations");
   await page.getByLabel("Date and time").fill("2027-01-01T19:00");
-  console.log("datetime value", await page.getByLabel("Date and time").inputValue(), await page.evaluate(() => new Date("2027-01-01T19:00").toString()));
+  await expect(page.getByLabel("Date and time")).toHaveValue("2027-01-01T19:00");
   await page.getByRole("button", { name: "Check availability" }).click();
+  await expect.poll(() => availabilityCalls).toBe(1);
   await page.getByRole("button", { name: "Create proposal for review" }).click();
   await expect(page.getByRole("heading", { name: "Review this reservation proposal" })).toBeVisible();
   await expect(page.getByText("A proposal is not a confirmed reservation.")).toBeVisible();
@@ -90,6 +92,7 @@ test("reservation confirmation reports success only after the confirm response",
 
   await page.goto("/reservations");
   await page.getByLabel("Date and time").fill("2027-01-01T19:00");
+  await expect(page.getByLabel("Date and time")).toHaveValue("2027-01-01T19:00");
   await page.getByRole("button", { name: "Check availability" }).click();
   await page.getByRole("button", { name: "Create proposal for review" }).click();
   await page.getByRole("button", { name: "Confirm this exact proposal" }).click();
@@ -108,6 +111,7 @@ test("expired confirmation refreshes status and never reports a reservation succ
 
   await page.goto("/reservations");
   await page.getByLabel("Date and time").fill("2027-01-01T19:00");
+  await expect(page.getByLabel("Date and time")).toHaveValue("2027-01-01T19:00");
   await page.getByRole("button", { name: "Check availability" }).click();
   await page.getByRole("button", { name: "Create proposal for review" }).click();
   await page.getByRole("button", { name: "Confirm this exact proposal" }).click();
