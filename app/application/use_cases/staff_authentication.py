@@ -38,8 +38,13 @@ class StaffAuthentication:
             verified = self._password_hasher.verify(password, encoded)
             if user is None or not user.is_active or not verified:
                 await uow.audit_events.append(
-                    request_id, None, "staff.login", "staff_user", user.id if user else None,
-                    "denied", {"reason": "invalid_credentials"},
+                    request_id,
+                    None,
+                    "staff.login",
+                    "staff_user",
+                    user.id if user else None,
+                    "denied",
+                    {"reason": "invalid_credentials"},
                 )
                 await uow.commit()
                 return None
@@ -51,7 +56,12 @@ class StaffAuthentication:
                 StaffSession(_digest(session_token), _digest(csrf_token), user.id, expires_at, None)
             )
             await uow.audit_events.append(
-                request_id, None, "staff.login", "staff_user", user.id, "allowed",
+                request_id,
+                None,
+                "staff.login",
+                "staff_user",
+                user.id,
+                "allowed",
                 {"role": user.role.value},
             )
             await uow.commit()
@@ -79,7 +89,9 @@ class StaffAuthentication:
             user = await uow.staff.get_user(session.staff_id)
             if user is None or not user.is_active:
                 return None
-            return StaffPrincipal(user.id, user.username, user.display_name, user.role, session.expires_at)
+            return StaffPrincipal(
+                user.id, user.username, user.display_name, user.role, session.expires_at
+            )
 
     async def logout(self, session_token: str, request_id: UUID) -> None:
         if not session_token:
@@ -91,7 +103,12 @@ class StaffAuthentication:
                 now = datetime.now(UTC)
                 await uow.staff.revoke_session(token_hash, now)
                 await uow.audit_events.append(
-                    request_id, None, "staff.logout", "staff_user", session.staff_id,
-                    "allowed", {},
+                    request_id,
+                    None,
+                    "staff.logout",
+                    "staff_user",
+                    session.staff_id,
+                    "allowed",
+                    {},
                 )
                 await uow.commit()

@@ -1,7 +1,6 @@
 """Role-checked minimal staff read models and handoff transitions."""
 
 from dataclasses import replace
-from datetime import UTC, datetime
 from uuid import UUID
 
 from app.application.actions import StaffHandoffView, StaffOverview, StaffReservationView
@@ -51,8 +50,14 @@ class StaffWorkspace:
             StaffHandoffPolicy.validate_transition(view.status, HandoffStatus.IN_PROGRESS.value)
             await uow.staff.save_handoff(ticket_id, HandoffStatus.IN_PROGRESS.value, principal.id)
             await uow.audit_events.append(
-                request_id, None, "staff.handoff.assign", "handoff_ticket", ticket_id,
-                "allowed", {"staff_id": str(principal.id)}, actor_staff_id=principal.id,
+                request_id,
+                None,
+                "staff.handoff.assign",
+                "handoff_ticket",
+                ticket_id,
+                "allowed",
+                {"staff_id": str(principal.id)},
+                actor_staff_id=principal.id,
             )
             await uow.commit()
             return replace(view, status="in_progress", assigned_staff_id=principal.id)
@@ -66,13 +71,23 @@ class StaffWorkspace:
             if view is None:
                 raise ResourceNotFound("Handoff ticket was not found.")
             StaffHandoffPolicy.validate_transition(view.status, HandoffStatus.RESOLVED.value)
-            await uow.staff.save_handoff(ticket_id, HandoffStatus.RESOLVED.value, view.assigned_staff_id or principal.id)
+            await uow.staff.save_handoff(
+                ticket_id, HandoffStatus.RESOLVED.value, view.assigned_staff_id or principal.id
+            )
             await uow.audit_events.append(
-                request_id, None, "staff.handoff.resolve", "handoff_ticket", ticket_id,
-                "allowed", {"staff_id": str(principal.id)}, actor_staff_id=principal.id,
+                request_id,
+                None,
+                "staff.handoff.resolve",
+                "handoff_ticket",
+                ticket_id,
+                "allowed",
+                {"staff_id": str(principal.id)},
+                actor_staff_id=principal.id,
             )
             await uow.commit()
-            return replace(view, status="resolved", assigned_staff_id=view.assigned_staff_id or principal.id)
+            return replace(
+                view, status="resolved", assigned_staff_id=view.assigned_staff_id or principal.id
+            )
 
     async def reservations(
         self, principal: StaffPrincipal, query: str | None, limit: int = 100

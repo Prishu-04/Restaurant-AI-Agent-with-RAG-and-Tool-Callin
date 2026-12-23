@@ -388,27 +388,41 @@ class SqlAlchemyStaffRepository(RepositoryBase):
         if row is None:
             return None
         return StaffUser(
-            row.id, row.username, row.display_name, row.password_hash, StaffRole(row.role), row.is_active
+            row.id,
+            row.username,
+            row.display_name,
+            row.password_hash,
+            StaffRole(row.role),
+            row.is_active,
         )
 
     @staticmethod
     def _staff_session(row: StaffSessionORM | None) -> StaffSession | None:
         if row is None:
             return None
-        return StaffSession(row.token_hash, row.csrf_hash, row.staff_id, row.expires_at, row.revoked_at)
+        return StaffSession(
+            row.token_hash, row.csrf_hash, row.staff_id, row.expires_at, row.revoked_at
+        )
 
     async def get_user_by_username(self, username: str) -> StaffUser | None:
-        row = await self._session.scalar(select(StaffUserORM).where(StaffUserORM.username == username))
+        row = await self._session.scalar(
+            select(StaffUserORM).where(StaffUserORM.username == username)
+        )
         return self._user(row)
 
     async def get_user(self, staff_id: UUID) -> StaffUser | None:
         return self._user(await self._session.get(StaffUserORM, staff_id))
 
     async def add_session(self, session: StaffSession) -> None:
-        self._session.add(StaffSessionORM(
-            token_hash=session.token_hash, csrf_hash=session.csrf_hash, staff_id=session.staff_id,
-            expires_at=session.expires_at, revoked_at=session.revoked_at,
-        ))
+        self._session.add(
+            StaffSessionORM(
+                token_hash=session.token_hash,
+                csrf_hash=session.csrf_hash,
+                staff_id=session.staff_id,
+                expires_at=session.expires_at,
+                revoked_at=session.revoked_at,
+            )
+        )
 
     async def get_session(self, token_hash: str) -> StaffSession | None:
         return self._staff_session(await self._session.get(StaffSessionORM, token_hash))
@@ -445,7 +459,9 @@ class SqlAlchemyStaffRepository(RepositoryBase):
         row = await self._session.scalar(statement)
         return self._handoff(row) if row is not None else None
 
-    async def save_handoff(self, ticket_id: UUID, status: str, assigned_staff_id: UUID | None) -> None:
+    async def save_handoff(
+        self, ticket_id: UUID, status: str, assigned_staff_id: UUID | None
+    ) -> None:
         await self._session.execute(
             update(HandoffTicketORM)
             .where(HandoffTicketORM.id == ticket_id)
@@ -456,9 +472,7 @@ class SqlAlchemyStaffRepository(RepositoryBase):
             )
         )
 
-    async def list_reservations(
-        self, query: str | None, limit: int
-    ) -> list[StaffReservationView]:
+    async def list_reservations(self, query: str | None, limit: int) -> list[StaffReservationView]:
         statement = select(ReservationORM)
         if query and query.strip():
             statement = statement.where(
@@ -468,7 +482,9 @@ class SqlAlchemyStaffRepository(RepositoryBase):
             statement.order_by(ReservationORM.starts_at.desc()).limit(limit)
         )
         return [
-            StaffReservationView(row.id, row.reservation_code, row.party_size, row.starts_at, row.status)
+            StaffReservationView(
+                row.id, row.reservation_code, row.party_size, row.starts_at, row.status
+            )
             for row in rows
         ]
 

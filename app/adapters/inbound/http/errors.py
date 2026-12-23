@@ -31,7 +31,10 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=403,
             content={
-                "error": {"code": "forbidden", "message": "This staff role cannot perform this action."},
+                "error": {
+                    "code": "forbidden",
+                    "message": "This staff role cannot perform this action.",
+                },
                 "request_id": getattr(request.state, "request_id", None),
             },
         )
