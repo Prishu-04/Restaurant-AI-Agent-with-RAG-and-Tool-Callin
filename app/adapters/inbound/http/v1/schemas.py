@@ -86,6 +86,71 @@ class PublicMenuResponse(HttpModel):
     request_id: UUID
 
 
+class StaffLoginRequest(HttpModel):
+    username: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=12, max_length=1024)
+
+
+class StaffSessionResponse(HttpModel):
+    staff_id: UUID
+    username: str
+    display_name: str
+    role: Literal["staff_viewer", "staff_operator"]
+    expires_at: datetime
+    csrf_token: str | None = None
+    request_id: UUID
+
+
+class StaffOverviewResponse(HttpModel):
+    handoffs_open: int = Field(ge=0)
+    handoffs_in_progress: int = Field(ge=0)
+    handoffs_resolved: int = Field(ge=0)
+    reservations_confirmed: int = Field(ge=0)
+    reservations_cancelled: int = Field(ge=0)
+    request_id: UUID
+
+
+class StaffHandoffResponse(HttpModel):
+    id: UUID
+    status: Literal["open", "in_progress", "resolved"]
+    reason: str
+    summary: str
+    created_at: datetime
+    assigned_staff_id: UUID | None
+
+
+class StaffHandoffsResponse(HttpModel):
+    items: list[StaffHandoffResponse]
+    request_id: UUID
+
+
+class StaffReservationResponse(HttpModel):
+    id: UUID
+    reservation_code: str
+    party_size: int
+    starts_at: datetime
+    status: Literal["confirmed", "cancelled", "completed", "no_show"]
+
+
+class StaffReservationsResponse(HttpModel):
+    items: list[StaffReservationResponse]
+    request_id: UUID
+
+
+class StaffActivityItem(HttpModel):
+    id: UUID
+    event_type: str
+    entity_type: str
+    entity_id: UUID | None
+    outcome: str
+    created_at: datetime
+
+
+class StaffActivityResponse(HttpModel):
+    items: list[StaffActivityItem]
+    request_id: UUID
+
+
 class ActionResponse(HttpModel):
     action: ActionCard
     request_id: UUID
