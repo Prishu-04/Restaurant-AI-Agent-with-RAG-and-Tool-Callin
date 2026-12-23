@@ -44,7 +44,12 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run lint-imports
+      - run: uv run mypy app
+      - name: Security regression tests
+        run: uv run pytest -q tests/unit/test_phase7_security_and_metrics.py tests/unit/application/test_reservation_write_safety.py tests/unit/application/test_owner_scoped_lookups.py tests/integration/test_phase4_write_safety.py
+      - name: Architecture conformance tests
+        run: uv run pytest -q tests/architecture
       - run: uv run pytest -q
-      - run: uv run python scripts/evaluate_retrieval.py --report retrieval-evaluation.json
+      - run: make evaluate
       - run: docker build -f Dockerfile.api -t restaurant-ai-api .
       - run: docker build -f Dockerfile.ui -t restaurant-ai-ui .

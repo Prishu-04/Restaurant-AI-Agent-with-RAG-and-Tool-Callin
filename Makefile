@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate seed test lint smoke
+.PHONY: up down logs migrate seed test lint smoke evaluate
 
 up:
 	docker compose up --build -d
@@ -22,6 +22,10 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run lint-imports
+	uv run mypy app
 
 smoke:
 	uv run python scripts/smoke_test.py
+
+evaluate:
+	uv run python scripts/evaluate_phase7.py

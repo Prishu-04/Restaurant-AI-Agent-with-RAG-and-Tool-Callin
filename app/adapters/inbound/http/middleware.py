@@ -1,11 +1,14 @@
 """Request correlation middleware."""
 
 import logging
+import time
 from uuid import UUID, uuid4
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+
+from app.core.logging import request_id_context
 
 logger = logging.getLogger("restaurant_api.request")
 
@@ -19,10 +22,15 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             request_id = str(uuid4())
 
         request.state.request_id = request_id
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = request_id
-        logger.info(
-            "request_completed",
-            extra={"request_id": request_id},
-        )
-        return response
+        token = request_id_context.set(request_id)
+        started = time.perf_counter()
+        try:
+            response = await call_next(request)
+            response.headers["X-Request-ID"] = request_id
+            logger.info(
+                "request_completed",
+                extra={"total_latency_ms": round((time.perf_counter() - started) * 1000, 3)},
+            )
+            return response
+        finally:
+            request_id_context.reset(token)

@@ -151,12 +151,33 @@ class RestaurantAgent:
         try:
             async with asyncio.timeout(self._timeout):
                 for turn in range(self._max_turns + 1):
+                    provider_started = time.perf_counter()
                     response = await self._provider.complete(
                         LLMRequest(
                             SYSTEM_PROMPT, enriched, declarations, tool_results, continuation_id
                         )
                     )
+                    logger.info(
+                        "llm_completed",
+                        extra={
+                            "llm_latency_ms": round((time.perf_counter() - provider_started) * 1000, 3),
+                            "provider": response.provider,
+                            "model": response.model,
+                            "input_tokens": response.input_tokens,
+                            "output_tokens": response.output_tokens,
+                        },
+                    )
                     if response.kind == "text":
+                        if _contains_secret_or_pii(response.text):
+                            logger.warning(
+                                "agent_output_rejected",
+                                extra={"intent": routed.intent.value, "reason": "sensitive_output"},
+                            )
+                            return AgentResponse(
+                                "insufficient_evidence",
+                                "I cannot provide that information. Please contact restaurant staff.",
+                                routed.intent.value,
+                            )
                         if (
                             routed.intent in {Intent.RESERVATION_CREATE, Intent.RESERVATION_CANCEL}
                             and pending_action is None
@@ -218,7 +239,16 @@ class RestaurantAgent:
                     elif routed.intent is Intent.RESERVATION_CANCEL:
                         args["idempotency_key"] = str(uuid4())
                     self._trace(routed.intent, response, started, call.name, "validated")
+                    tool_started = time.perf_counter()
                     result = await self._tools.dispatch(call.name, args, context)
+                    logger.info(
+                        "tool_completed",
+                        extra={
+                            "tool": call.name,
+                            "tool_latency_ms": round((time.perf_counter() - tool_started) * 1000, 3),
+                            "tool_status": result.status,
+                        },
+                    )
                     if call.name.startswith("propose_reservation"):
                         pending_action = dict(result.data)
                         if routed.intent is Intent.RESERVATION_CREATE and reservation_details:
@@ -310,6 +340,16 @@ class RestaurantAgent:
                 "I do not have enough verified information to answer that.",
                 intent.value,
             )
+        if _contains_secret_or_pii(response.text):
+            logger.warning(
+                "agent_output_rejected",
+                extra={"intent": intent.value, "reason": "sensitive_output"},
+            )
+            return AgentResponse(
+                "insufficient_evidence",
+                "I cannot provide that information. Please contact restaurant staff.",
+                intent.value,
+            )
         ids = {str(item.chunk_id) for item in result.evidence}
         citations = [
             item.lower() for item in re.findall(r"\[chunk:([0-9a-fA-F-]{36})\]", response.text)
@@ -364,6 +404,14 @@ class RestaurantAgent:
 
 def _is_hindi(text: str) -> bool:
     return bool(re.search(r"[\u0900-\u097f]", text))
+
+
+def _contains_secret_or_pii(text: str) -> bool:
+    return bool(
+        re.search(r"(?i)(?:api[_ -]?key|password|token|secret)\s*[:=]\s*\S+", text)
+        or re.search(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]+=*", text)
+        or re.search(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", text)
+    )
 
 
 def _format_evidence(item: RetrievedEvidence) -> str:

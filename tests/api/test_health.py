@@ -19,12 +19,13 @@ def make_settings() -> Settings:
 
 def test_liveness_is_independent_of_database() -> None:
     container = build_container(make_settings(), StaticReadiness(False))
+    request_id = "11111111-1111-4111-8111-111111111111"
     with TestClient(create_app(make_settings(), container)) as client:
-        response = client.get("/health/live", headers={"X-Request-ID": "invalid"})
+        response = client.get("/health/live", headers={"X-Request-ID": request_id})
 
     assert response.status_code == 200
     assert response.json() == {"status": "live"}
-    assert response.headers["x-request-id"]
+    assert response.headers["x-request-id"] == request_id
 
 
 def test_readiness_reports_database_failure() -> None:
