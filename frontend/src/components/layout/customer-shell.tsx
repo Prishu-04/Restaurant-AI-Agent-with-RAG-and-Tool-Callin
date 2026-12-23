@@ -8,6 +8,7 @@ import { brand } from "@/lib/brand";
 const links = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
+  { href: "/assistant", label: "Assistant" },
   { href: "/about", label: "About" },
 ];
 

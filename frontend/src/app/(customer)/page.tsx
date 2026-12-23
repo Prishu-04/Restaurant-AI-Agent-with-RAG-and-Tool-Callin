@@ -21,7 +21,7 @@ export default function HomePage() {
           <p className="hero-description">A portfolio demonstration of a restaurant assistant grounded in synthetic information, structured tools and clear human confirmation.</p>
           <div className="hero-actions">
             <Link className="button-link button-primary" href="/menu">Explore menu status</Link>
-            <Link className="text-link" href="/about">How this demo works <span aria-hidden="true">→</span></Link>
+            <Link className="text-link" href="/assistant">Ask the demo assistant <span aria-hidden="true">→</span></Link>
           </div>
           <p className="demo-notice"><strong>Demo only.</strong> {brand.notice} Nothing on this website places an order or reservation.</p>
         </div>
