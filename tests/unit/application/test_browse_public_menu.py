@@ -6,9 +6,19 @@ from app.application.use_cases.browse_public_menu import BrowsePublicMenu
 from app.domain.entities.menu_item import MenuItem
 from app.domain.exceptions import InvalidBusinessData
 
-
 ITEMS = [
-    MenuItem(uuid4(), "BOWL-001", "Paneer Bowl", "A demo bowl", 12900, "INR", "Bowls", True, ("milk",), ("vegetarian",)),
+    MenuItem(
+        uuid4(),
+        "BOWL-001",
+        "Paneer Bowl",
+        "A demo bowl",
+        12900,
+        "INR",
+        "Bowls",
+        True,
+        ("milk",),
+        ("vegetarian",),
+    ),
     MenuItem(uuid4(), "DRINK-001", "Lime Water", "", 0, "INR", "Drinks", False, (), ()),
 ]
 

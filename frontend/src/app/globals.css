@@ -146,6 +146,46 @@ h1, h2 { font-family: var(--font-display-family); font-weight: 500; letter-spaci
 .menu-item-facts dt { color: var(--color-muted); font-size: .78rem; }
 .menu-item-facts dd { margin: 0; color: var(--color-espresso); font-size: .8rem; overflow-wrap: anywhere; }
 .menu-empty { margin-top: 1rem; }
+.shared-scope-alert { margin: 1.25rem 0; border: 1px solid #ddc4a4; border-radius: .75rem; background: #f8f2e8; padding: .9rem 1rem; color: var(--color-cocoa); font-size: .85rem; line-height: 1.6; }
+.order-form, .reservation-form { display: grid; max-width: 48rem; gap: .7rem; margin: 2rem 0; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-paper); padding: clamp(1rem, 3vw, 2rem); }
+.order-form label, .reservation-form label { color: var(--color-espresso); font-size: .82rem; font-weight: 700; }
+.order-form > div, .operation-input-row { display: flex; gap: .65rem; }
+.order-form input, .operation-input-row input { min-width: 0; }
+.operation-loading { color: var(--color-muted); }
+.operation-error { margin: 1rem 0; border: 1px solid #dfb8a8; border-radius: .75rem; background: #fbf1eb; padding: 1rem; color: var(--color-espresso); }
+.operation-error p { margin: 0 0 .7rem; color: var(--color-cocoa); line-height: 1.6; }
+.operation-error-text { color: #713722; font-weight: 650; }
+.operation-result { max-width: 48rem; margin-top: 1.5rem; }
+.operation-result h2, .operation-result h3 { margin: .8rem 0; font-family: var(--font-display-family); font-size: 1.8rem; font-weight: 500; }
+.operation-result dl { display: grid; gap: .65rem; }
+.operation-result dl > div { display: grid; grid-template-columns: 10rem 1fr; gap: .75rem; }
+.operation-result dt { color: var(--color-muted); font-size: .82rem; }
+.operation-result dd { margin: 0; color: var(--color-espresso); font-weight: 600; overflow-wrap: anywhere; }
+.reservation-mode { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.5rem 0; }
+.reservation-form h2 { margin: 0; font-size: 1.7rem; }
+.reservation-form > p, .reservation-form form > p { color: var(--color-cocoa); font-size: .88rem; line-height: 1.65; }
+.availability-feedback { margin-top: .5rem; border-left: 3px solid var(--color-olive); background: #eef0e9; padding: 1rem; color: #394330; }
+.availability-feedback p { color: #46513c; font-size: .85rem; line-height: 1.6; }
+.proposal-retry-panel { margin: 1rem 0; border: 1px solid #ddc4a4; border-radius: .75rem; background: #f8f2e8; padding: 1rem; }
+.proposal-retry-panel p { color: var(--color-cocoa); font-size: .85rem; line-height: 1.6; }
+.reservation-review { max-width: 52rem; margin-top: 1.5rem; }
+.reservation-review h2 { margin: .9rem 0; font-size: clamp(1.8rem, 4vw, 2.6rem); }
+.reservation-details { display: grid; gap: .7rem; margin: 1rem 0; }
+.reservation-details > div { display: grid; grid-template-columns: minmax(9rem, .5fr) 1fr; gap: .75rem; border-bottom: 1px solid var(--color-border); padding-bottom: .5rem; }
+.reservation-details dt { color: var(--color-muted); font-size: .83rem; }
+.reservation-details dd { margin: 0; color: var(--color-espresso); font-size: .88rem; font-weight: 650; overflow-wrap: anywhere; }
+.proposal-invariant { border-left: 3px solid var(--color-brass); background: var(--color-parchment); padding: .75rem; color: var(--color-espresso); font-size: .84rem; line-height: 1.6; }
+.reservation-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.operation-outcome { margin: 1rem 0; border-left: 3px solid var(--color-olive); background: #eef0e9; padding: .85rem 1rem; color: #394330; line-height: 1.6; }
+.status-check-row { margin-top: .5rem; }
+.handoff-section { display: grid; grid-template-columns: minmax(0, .9fr) minmax(18rem, 1.1fr); align-items: start; gap: 2rem; margin-top: 2rem; }
+.handoff-intro h2 { margin: .8rem 0 .5rem; font-size: clamp(2rem, 4vw, 3rem); }
+.handoff-intro p { color: var(--color-cocoa); line-height: 1.7; }
+.handoff-form { display: grid; gap: .65rem; }
+.handoff-form label { color: var(--color-espresso); font-size: .82rem; font-weight: 700; }
+.handoff-form select { min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-paper); color: var(--color-espresso); padding: .6rem .75rem; }
+.handoff-result { margin-top: 1rem; border-top: 1px solid var(--color-border); padding-top: .75rem; }
+.handoff-result p { color: var(--color-cocoa); font-size: .85rem; overflow-wrap: anywhere; }
 .skeleton-pill, .skeleton-heading, .menu-skeleton-card span { display: block; border-radius: .5rem; background: linear-gradient(100deg, var(--color-parchment) 25%, #faf5ee 45%, var(--color-parchment) 65%); background-size: 220% 100%; animation: skeleton-shimmer 1.5s ease-in-out infinite; }
 .skeleton-pill { width: 10rem; height: 1.7rem; }
 .skeleton-heading { width: min(100%, 38rem); height: clamp(3.5rem, 7vw, 6rem); margin: 1.5rem 0; color: transparent; }
@@ -250,6 +290,11 @@ h1, h2 { font-family: var(--font-display-family); font-weight: 500; letter-spaci
   .menu-filters > button:last-of-type { grid-column: 2; }
   .menu-item-grid, .menu-item-skeleton { grid-template-columns: 1fr; }
   .menu-item-facts > div { grid-template-columns: 7rem 1fr; }
+  .order-form > div, .operation-input-row { align-items: stretch; flex-direction: column; }
+  .operation-result dl > div { grid-template-columns: 1fr; gap: .15rem; }
+  .reservation-details > div { grid-template-columns: 1fr; gap: .15rem; }
+  .reservation-actions { align-items: stretch; flex-direction: column; }
+  .handoff-section { grid-template-columns: 1fr; gap: 1rem; }
   .assistant-page { padding-inline: .75rem; }
   .assistant-intro h1 { font-size: clamp(2.8rem, 13vw, 4.25rem); }
   .chat-panel-heading { align-items: start; padding-inline: .85rem; }

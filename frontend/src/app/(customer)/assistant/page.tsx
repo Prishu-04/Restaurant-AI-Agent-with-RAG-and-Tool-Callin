@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HandoffForm } from "@/components/assistant/handoff-form";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
 
 export const metadata: Metadata = {
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function AssistantPage() {
-  return <AssistantChat />;
+  return <><AssistantChat /><div className="content-page"><HandoffForm /></div></>;
 }

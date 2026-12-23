@@ -8,22 +8,36 @@ from app.core.config import Settings
 from app.domain.entities.menu_item import MenuItem
 from app.main import create_app
 
-
 TOKEN = "public-menu-test-token-with-at-least-32-characters"
 
 
 class FakeBrowseMenu:
     async def execute(self, query=None, category=None, dietary_tag=None, limit=100):
         all_items = (
-            MenuItem(uuid4(), "BOWL-001", "Paneer Bowl", "Demo description", 12900, "INR", "Bowls", True, ("milk",), ("vegetarian",)),
+            MenuItem(
+                uuid4(),
+                "BOWL-001",
+                "Paneer Bowl",
+                "Demo description",
+                12900,
+                "INR",
+                "Bowls",
+                True,
+                ("milk",),
+                ("vegetarian",),
+            ),
             MenuItem(uuid4(), "DRINK-001", "Lime Water", "", 0, "INR", "Drinks", False, (), ()),
         )
         items = all_items
         if category:
-            items = tuple(item for item in all_items if item.category.casefold() == category.casefold())
+            items = tuple(
+                item for item in all_items if item.category.casefold() == category.casefold()
+            )
         if query:
             items = tuple(item for item in items if query.casefold() in item.name.casefold())
-        return PublicMenuCatalogue(tuple(sorted({item.category for item in all_items})), items[:limit], len(items))
+        return PublicMenuCatalogue(
+            tuple(sorted({item.category for item in all_items})), items[:limit], len(items)
+        )
 
 
 def build_client():

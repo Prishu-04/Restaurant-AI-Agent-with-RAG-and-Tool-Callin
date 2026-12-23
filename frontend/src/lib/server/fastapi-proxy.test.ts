@@ -39,7 +39,7 @@ describe("same-origin FastAPI proxy", () => {
     const forwarded = fetchMock.mock.calls[0][1];
     const headers = new Headers(forwarded?.headers);
 
-    expect(fetchMock.mock.calls[0][0]).toBe("http://fastapi.test/api/v1/chat");
+    expect(String(fetchMock.mock.calls[0][0])).toBe("http://fastapi.test/api/v1/chat");
     expect(headers.get("authorization")).toBe("Bearer test-server-secret-never-return-this");
     expect(headers.get("x-demo-session-id")).toBe("50000000-0000-4000-8000-000000000001");
     expect(new TextDecoder().decode(forwarded?.body as Uint8Array)).toBe(JSON.stringify({ message: "Is the demo synthetic?" }));
@@ -71,5 +71,35 @@ describe("same-origin FastAPI proxy", () => {
     const response = await proxyToFastAPI(new Request("http://website.test/api/assistant/history"), "history");
     expect(response.status).toBe(504);
     expect(await response.json()).toMatchObject({ error: { code: "backend_timeout" } });
+  });
+
+  it("exposes only the public menu read without demo credentials and forwards allow-listed filters", async () => {
+    vi.stubEnv("BACKEND_API_BASE_URL", "http://fastapi.test");
+    vi.stubEnv("DEMO_API_TOKEN", "");
+    vi.stubEnv("DEMO_SESSION_ID", "");
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      categories: [], items: [], total: 0, request_id: "menu-request",
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    globalThis.fetch = fetchMock as typeof fetch;
+    const response = await proxyToFastAPI(new Request("http://website.test/api/menu?category=Bowls&secret=ignored"), "menu");
+    const [url, init] = fetchMock.mock.calls[0];
+    const headers = new Headers(init?.headers);
+
+    expect(String(url)).toBe("http://fastapi.test/api/v1/menu?category=Bowls");
+    expect(headers.has("authorization")).toBe(false);
+    expect(headers.has("x-demo-session-id")).toBe(false);
+    expect(response.status).toBe(200);
+  });
+
+  it("forwards reservation confirmation only to the owned action endpoint", async () => {
+    configure();
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      status: "confirmed", reservation_id: "reservation-1", reservation_code: "RSV-DEMO", request_id: "confirm-request",
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    globalThis.fetch = fetchMock as typeof fetch;
+    const actionId = "00000000-0000-4000-8000-000000000001";
+    const response = await proxyToFastAPI(new Request("http://website.test/api/reservations/actions/id/confirm", { method: "POST" }), "confirmAction", actionId);
+    expect(String(fetchMock.mock.calls[0][0])).toBe(`http://fastapi.test/api/v1/actions/${actionId}/confirm`);
+    expect(response.status).toBe(200);
   });
 });

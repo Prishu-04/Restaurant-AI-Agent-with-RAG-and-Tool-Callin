@@ -45,8 +45,7 @@ function explainError(error: unknown) {
 }
 
 function ActionReview({ action, busy, onConfirm, onReject }: { action: ActionCard; busy: boolean; onConfirm: () => void; onReject: () => void }) {
-  const expiredByClock = Date.parse(action.expires_at) <= Date.now();
-  const actionable = action.status === "proposed" && !expiredByClock;
+  const actionable = action.status === "proposed";
   return <Card className="reservation-review"><CardContent>
     <Badge tone={actionable ? "terracotta" : "neutral"}>{actionable ? "Pending your decision" : `Backend status: ${action.status}`}</Badge>
     <h2>{action.action === "create_reservation" ? "Review this reservation proposal" : "Review this cancellation proposal"}</h2>
@@ -62,7 +61,6 @@ function ActionReview({ action, busy, onConfirm, onReject }: { action: ActionCar
       <div><dt>Expires at</dt><dd>{action.expires_at}</dd></div>
     </dl>
     <p className="proposal-invariant">A proposal is not a confirmed reservation. The backend checks status, expiry and capacity again during confirmation.</p>
-    {expiredByClock && action.status === "proposed" && <p className="operation-error-text">The expiry time has passed on this device. Ask the backend for the current status before acting.</p>}
     {actionable && <div className="reservation-actions"><Button type="button" onClick={onConfirm} disabled={busy}>Confirm this exact proposal</Button><Button type="button" variant="secondary" onClick={onReject} disabled={busy}>Reject proposal</Button></div>}
   </CardContent></Card>;
 }
