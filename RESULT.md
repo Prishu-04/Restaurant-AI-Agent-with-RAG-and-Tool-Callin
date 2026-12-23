@@ -1,5 +1,7 @@
 # Restaurant AI Agent with RAG and Tool Calling
 
+> Implementation-verified companion to `README.md`. The README is preserved unchanged as requested. It contains the original project brief and target architecture; use this file and `docs/phase-9-report.md` for completed behavior and verification evidence.
+
 A demo-only restaurant assistant that answers policy questions from retrieved documents, reads exact operational facts through typed tools, and requires a separate user decision before reservation writes. It uses synthetic data and is not connected to a restaurant, POS, payment processor, or booking provider.
 
 ## Problem and implemented journeys
@@ -128,8 +130,8 @@ Final requirement and architecture evidence matrices are in the [Phase 9 report]
 Résumé bullets:
 
 - Built a Python/FastAPI/Streamlit restaurant support demo with PostgreSQL/pgvector RAG, typed tools, and confirmation-gated proposals; Recall@5 **83.78% (31/37)** on `phase7-v1` (60 total cases; 2026-12-23).
-- Implemented owner-scoped lookups and proposal → confirm/reject writes; **[N]** security/integration cases passed in **[report or CI run]**.
+- Implemented owner-scoped lookups and proposal → confirm/reject writes; the PostgreSQL-backed suite passed **87 tests** in the recorded pre-final-documentation run, and the deployment smoke passed order ownership, proposal rejection/confirmation, and handoff checks. See `docs/phase-9-report.md` for the run context and later Docker storage limitation.
 - Measured intent routing at **76.67% (46/60)** and tool-selection routing at **96.43% (27/28 tool-routed cases)**; model tool-call accuracy and task completion remain unmeasured.
 - Containerized API/UI and verified local Compose startup; hosted deployment remains **not deployed**.
 
-Fill placeholders only from a report that measures the claimed quantity, denominator, and environment.
+The README’s suggested CLI paths and acceptance criteria are project targets; the tested commands and current evidence are documented above and in `docs/phase-9-report.md`. The last post-edit full integration rerun and image rebuild were blocked by Docker Desktop’s read-only container metadata store, as recorded in that report.

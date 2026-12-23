@@ -1024,3 +1024,16 @@ The originating brief estimates **2–4 weeks** for a focused MVP. A full, teste
 Use Gemini as the first provider to avoid spending the deadline configuring local inference; keep the provider interface so Ollama can be added after the demo. Do not sacrifice confirmation safety or test evidence merely to add more features. If public deployment is not stable by the deadline, show Docker Compose running locally and explain the planned hosted deployment honestly.
 
 **Definition of done:** the code runs from a clean checkout using the README, core journeys pass, all writes are confirmation-gated, metrics are measured rather than invented, and the limitations are visible.
+
+---
+
+## 20. Website extension documentation
+
+The backend/AI-agent architecture in this README remains the source of truth. The selected website is an extension that preserves the existing FastAPI backend, Clean/Hexagonal modular-monolith structure, database ownership, agent orchestration, RAG pipeline, typed tools, and confirmation-gated writes.
+
+The selected UI direction is **Option 3 — Complete Restaurant AI Platform**, with a **Warm Premium** visual theme and a separate protected staff dashboard. The detailed design and implementation contract is maintained in these companion documents:
+
+- [`WEBSITE-DESIGN-IMPLEMENTATION-SPEC.md`](WEBSITE-DESIGN-IMPLEMENTATION-SPEC.md) — selected templates, design tokens, routes, customer/staff journeys, frontend architecture, system design, security, accessibility, deployment target, and acceptance criteria.
+- [`WEBSITE-UI-AND-DEPLOY-PHASE-PROMPTS.md`](WEBSITE-UI-AND-DEPLOY-PHASE-PROMPTS.md) — master CLI agent instruction and Website Phases 0–10 for audit, frontend, customer flows, staff dashboard, testing, staging, production deployment, and handover.
+
+The new selected-design prompt pack supersedes the earlier generic website prompt pack for the Option 3/Warm Premium implementation. Do not run both website prompt packs in parallel. The original backend phases remain unchanged.

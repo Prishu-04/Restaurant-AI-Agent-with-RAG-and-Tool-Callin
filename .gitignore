@@ -10,3 +10,5 @@ __pycache__/
 uv.lock.tmp
 reports/*.json
 reports/*.csv
+WEBSITE-DESIGN-IMPLEMENTATION-SPEC.md
+WEBSITE-UI-AND-DEPLOY-PHASE-PROMPTS.md
