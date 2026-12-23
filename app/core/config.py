@@ -22,9 +22,12 @@ class Settings(BaseSettings):
 
     llm_provider: Literal["gemini", "ollama"] = "gemini"
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = ""
+    gemini_model: str = "gemini-3.6-flash"
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = ""
+    ollama_model: str = "qwen3"
+    agent_max_tool_turns: int = Field(default=4, ge=1, le=8)
+    agent_timeout_seconds: float = Field(default=20, gt=0, le=120)
+    agent_max_context_chars: int = Field(default=16000, ge=1000, le=64000)
 
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_dimensions: int = Field(default=384, gt=0)

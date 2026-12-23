@@ -29,9 +29,12 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://app:replace-with-local-db-password@db:5432/restaurant_ai}
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.6-flash}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3}
+      AGENT_MAX_TOOL_TURNS: ${AGENT_MAX_TOOL_TURNS:-4}
+      AGENT_TIMEOUT_SECONDS: ${AGENT_TIMEOUT_SECONDS:-20}
+      AGENT_MAX_CONTEXT_CHARS: ${AGENT_MAX_CONTEXT_CHARS:-16000}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-384}
       RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-5}

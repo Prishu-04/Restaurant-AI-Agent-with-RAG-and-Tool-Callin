@@ -10,6 +10,7 @@ from app.application.ports.repositories import (
     OrderRepository,
     PendingActionRepository,
     ReservationRepository,
+    SessionRepository,
 )
 
 
@@ -20,6 +21,7 @@ class UnitOfWork(Protocol):
     pending_actions: PendingActionRepository
     handoff_tickets: HandoffTicketRepository
     audit_events: AuditEventRepository
+    sessions: SessionRepository
 
     async def __aenter__(self) -> Self: ...
 

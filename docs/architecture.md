@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 added migration-managed persistence, owner-scoped lookups, and synthetic seed. Phase 3 adds offline document ingestion and online evidence retrieval. LLM conversation orchestration and reservation writes remain out of scope.
+Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 added migration-managed persistence, owner-scoped lookups, and synthetic seed. Phase 3 adds offline document ingestion and online evidence retrieval. Phase 4 adds typed business tools and proposal/approval workflows. Phase 5 adds provider-neutral bounded orchestration and Gemini/Ollama adapters. Public conversation routes and the final Streamlit conversation flow remain out of scope.
 
 ## Context and container view
 
@@ -86,6 +86,14 @@ Application ports are introduced with the relevant phase and kept small/task-ori
 
 For Phase 3, `DocumentParser` and `EmbeddingProvider` are application-owned ports implemented by outbound adapters. `KnowledgeRepository` hides persistence; pgvector operators and SQLAlchemy expressions stay inside the outbound persistence adapter. Chunking, minimum-score handling, and citation formatting stay in application services/use cases. Retrieval evidence is a plain typed value and contains no ORM/vector SDK objects.
 
+For Phase 4, `ToolRegistry` is an application allow-list over strict Pydantic argument/result schemas. It dispatches to use cases only. Authenticated customer/session context comes from the HTTP adapter after bearer-token validation and session-to-customer resolution; the model argument schemas contain no owner IDs. The API-only `ConfirmPendingAction` is not registered as a tool.
+
+For Phase 5, `LLMProvider` exposes neutral request, response, function-call, and function-result values. Gemini uses the Google Gen AI SDK Interactions API; Ollama uses `/api/chat` only after `/api/show` advertises `tools`. Provider SDK values remain inside outbound adapters. `RestaurantAgent` applies deterministic intent routing, passes only the intent's registered tools, validates dispatch through `ToolRegistry`, caps tool turns/context and applies one request timeout. The model never receives the confirmation operation.
+
+Prompt policy is versioned with `SYSTEM_PROMPT_VERSION`; prompts and traces contain no credentials. Traces record intent, provider/model, tool name, validation outcome, duration, token counts, and retrieved chunk IDs/scores without logging user text, provider payloads, or retrieved text. Knowledge answers are generated only after sufficient retrieval and are returned only when every citation points to retrieved metadata.
+
+Reservation language is parsed conservatively for explicit party size, relative date, and time in the configured IANA timezone. Missing values trigger a clarification response; complete slots are converted to UTC before proposal dispatch. Reservation writes remain pending proposals until the existing authenticated confirmation API executes them.
+
 ## Relational model and transaction policy
 
 PostgreSQL is the source of truth for structured operational records. The migration creates `demo_customers` as the synthetic ownership root plus the specified `menu_items`, `orders`, `order_items`, `reservations`, `knowledge_documents`, `knowledge_chunks`, `chat_sessions`, `chat_messages`, `pending_actions`, `handoff_tickets`, and `audit_events` tables. `knowledge_chunks.embedding` is PostgreSQL `vector(384)`; vector rows are retrieval evidence, not live operational truth.
@@ -124,11 +132,35 @@ The parser preserves source-relative name, normalized document type, language, s
 
 ### Online knowledge answer and structured lookup
 
-Online retrieval embeds a query with the same configured model, then asks the persistence adapter for exact cosine-distance top-K matches among active chunks. Optional filters are restricted to bound metadata predicates. The application filters scores below the configured minimum and returns `RetrievalResult(sufficient=false, evidence=[])` when no item qualifies. Each result carries chunk ID/text, score, source name, section, page, language, version, and content hash. Citation formatting accepts only returned evidence values; no answer component exists in this phase. Retrieved documents, including adversarial text, are evidence data and never system instructions. Structured operational facts continue to come from relational use cases.
+Online retrieval embeds a query with the same configured model, then asks the persistence adapter for exact cosine-distance top-K matches among active chunks. Optional filters are restricted to bound metadata predicates. The application filters scores below the configured minimum and returns `RetrievalResult(sufficient=false, evidence=[])` when no item qualifies. Each result carries chunk ID/text, score, source name, section, page, language, version, and content hash. The Phase 5 answer path passes only sufficient retrieved evidence as untrusted data and accepts citations only for returned chunk IDs; it abstains on insufficient evidence or invalid citations. Retrieved documents, including adversarial text, are never system instructions. Structured operational facts continue to come from relational use cases.
 
 ### Proposal and confirmation
 
 The model may request a typed proposal operation, which validates and normalizes details and stores an immutable pending-action snapshot only. The UI presents the exact action and details. A deliberate Confirm/Reject request then reaches a separate authenticated API endpoint and application use case. Confirmation rechecks ownership, action type/schema, status, expiry, idempotency, policy, and current capacity/ownership constraints. The business mutation, action result, and audit event commit atomically. The model has no confirmation or generic write tool and cannot report success before the transaction returns success.
+
+```mermaid
+sequenceDiagram
+    participant Tool as Typed tool registry
+    participant App as Proposal use case
+    participant API as Authenticated approval API
+    participant Confirm as ConfirmPendingAction
+    participant UoW as Application Unit of Work
+    participant DB as PostgreSQL adapter
+    Tool->>App: propose reservation/cancellation + server context
+    App->>UoW: begin proposal transaction
+    UoW->>DB: verify session owner, idempotency lock, persist snapshot + audit
+    DB-->>UoW: commit pending action only
+    App-->>Tool: proposed action ID and expiry
+    API->>Confirm: explicit confirmation + authenticated context
+    Confirm->>UoW: begin execution transaction
+    UoW->>DB: lock owned action row
+    DB-->>Confirm: current status, owner, immutable snapshot
+    Confirm->>DB: lock reservation day; recheck capacity or cancellation policy
+    Confirm->>DB: mutate business record + mark executed + append audit
+    DB-->>API: one atomic commit/result
+```
+
+Pending action row locking serializes confirmation replay. PostgreSQL transaction advisory locks serialize proposal requests sharing an idempotency key and capacity-changing reservation confirmations; the capacity lock is intentionally global so overlapping slots that cross local dates or timezones cannot race. Reservation mutation, executed status, and execution audit use one transaction. Expired actions transition to expired without changing a business record. Rejection changes only the pending action and its audit event.
 
 ### Handoff
 
@@ -174,3 +206,11 @@ Run `uv run pytest -q` for architecture and starter API tests. The workflow is `
 ## Phase 3 status and limitations
 
 Implemented: the Phase 1 and 2 foundations plus allow-listed document parsers, configurable section-aware chunking, lazy batched 384-dimensional embeddings, content-hash/version ingestion, exact cosine top-K search, metadata filters, sufficiency results, metadata-only citation formatting, reportable CLI ingestion, multilingual retrieval fixtures, and Recall@K evaluation. LLM conversation orchestration, public chat, and reservation writes are intentionally not implemented. Search starts with exact cosine distance; no ANN index is present. The measured baseline is recorded in `data/eval/retrieval-baseline.json`.
+
+## Phase 4 status
+
+Implemented: domain policies for menu queries, order status, reservation capacity/cancellation, pending action lifecycle, and handoff tickets; strict typed tool contracts; an allow-listed registry for five read operations, two proposal operations, and minimal human handoff; session-derived ownership; and an API-only confirmation/rejection boundary. Proposal calls write only `pending_actions` and audit records. Confirmation revalidates under row/day locks and atomically commits the reservation mutation, executed action result, and audit event. No LLM provider is connected. Write-safety test evidence is recorded in `docs/phase-4-report.md`.
+
+## Phase 5 status
+
+Implemented: provider-neutral LLM contracts, Gemini Interactions and capability-checked Ollama adapters, bilingual deterministic intent routing, versioned grounding/language/safety prompt policy, bounded tool orchestration, server-side reservation time normalization, and redacted structured traces. Deterministic fake-provider tests cover grounded citations, abstention, English/Hindi greetings, proposal-only reservation behavior, tool rejection, timezone conversion, and provider failure. No public conversation endpoint or final Streamlit conversation interaction is included. Provider behavior and test evidence are recorded in `docs/phase-5-report.md`.

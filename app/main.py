@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.adapters.inbound.http.errors import register_error_handlers
 from app.adapters.inbound.http.middleware import RequestIdMiddleware
 from app.adapters.inbound.http.v1.health import router as health_router
+from app.adapters.inbound.http.v1.tools import router as tools_router
 from app.bootstrap import Container, build_container
 from app.core.config import Settings
 from app.core.logging import configure_logging
@@ -30,10 +31,13 @@ def create_app(
     application = FastAPI(
         title="Restaurant AI Agent API",
         version="0.1.0",
-        description="Demo-only foundation; business workflows are not enabled yet.",
+        description=(
+            "Demo-only restaurant assistant foundation with bounded provider orchestration."
+        ),
         lifespan=lifespan,
     )
     application.state.container = resolved_container
+    application.state.settings = resolved_settings
     application.add_middleware(RequestIdMiddleware)
     application.add_middleware(
         CORSMiddleware,
@@ -44,6 +48,7 @@ def create_app(
         expose_headers=["X-Request-ID"],
     )
     application.include_router(health_router)
+    application.include_router(tools_router)
     register_error_handlers(application)
     return application
 

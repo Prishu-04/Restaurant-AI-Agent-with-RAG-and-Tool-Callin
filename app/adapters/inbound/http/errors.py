@@ -7,11 +7,36 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.errors import ApplicationError
+from app.domain.exceptions import InvalidBusinessData, ResourceNotFound
 
 logger = logging.getLogger("restaurant_api.errors")
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(InvalidBusinessData)
+    async def invalid_business_data_handler(
+        request: Request, _error: InvalidBusinessData
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {"code": "invalid_business_data", "message": "The request is invalid."},
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
+
+    @app.exception_handler(ResourceNotFound)
+    async def resource_not_found_handler(
+        request: Request, _error: ResourceNotFound
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "error": {"code": "not_found", "message": "The requested record was not found."},
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
+
     @app.exception_handler(ApplicationError)
     async def application_error_handler(request: Request, error: ApplicationError) -> JSONResponse:
         return JSONResponse(

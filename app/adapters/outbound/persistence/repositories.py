@@ -3,11 +3,13 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.outbound.persistence.orm_models import (
     AuditEventORM,
+    ChatSessionORM,
+    DemoCustomerORM,
     HandoffTicketORM,
     MenuItemORM,
     OrderORM,
@@ -76,6 +78,18 @@ class SqlAlchemyMenuRepository(RepositoryBase):
         return self._to_domain(row) if row is not None else None
 
 
+class SqlAlchemySessionRepository(RepositoryBase):
+    async def get_customer_id(self, session_id: UUID) -> UUID | None:
+        return await self._session.scalar(
+            select(ChatSessionORM.demo_customer_id).where(ChatSessionORM.id == session_id)
+        )
+
+    async def get_customer_alias(self, customer_id: UUID) -> str | None:
+        return await self._session.scalar(
+            select(DemoCustomerORM.alias).where(DemoCustomerORM.id == customer_id)
+        )
+
+
 class SqlAlchemyOrderRepository(RepositoryBase):
     @staticmethod
     def _to_domain(row: OrderORM) -> Order:
@@ -128,14 +142,49 @@ class SqlAlchemyReservationRepository(RepositoryBase):
         statement = (
             select(ReservationORM.party_size)
             .where(
-                ReservationORM.starts_at >= starts_at,
                 ReservationORM.starts_at < ends_at,
+                ReservationORM.starts_at + text("interval '120 minutes'") > starts_at,
                 ReservationORM.status == ReservationStatus.CONFIRMED.value,
             )
             .order_by(ReservationORM.starts_at)
         )
         rows = await self._session.scalars(statement)
         return list(rows)
+
+    async def get_owned_by_id(self, reservation_id: UUID, customer_id: UUID) -> Reservation | None:
+        row = await self._session.scalar(
+            select(ReservationORM)
+            .where(ReservationORM.id == reservation_id, ReservationORM.customer_id == customer_id)
+            .with_for_update()
+        )
+        return self._to_domain(row) if row is not None else None
+
+    async def lock_slot(self, starts_at: datetime) -> None:
+        await self._session.execute(text("SELECT pg_advisory_xact_lock(480015)"))
+
+    async def add(self, reservation: Reservation) -> None:
+        self._session.add(
+            ReservationORM(
+                id=reservation.id,
+                reservation_code=reservation.reservation_code,
+                customer_id=reservation.customer_id,
+                customer_alias=reservation.customer_alias,
+                party_size=reservation.party_size,
+                starts_at=reservation.starts_at,
+                status=reservation.status.value,
+                created_at=reservation.created_at,
+            )
+        )
+
+    async def cancel(self, reservation_id: UUID) -> None:
+        await self._session.execute(
+            update(ReservationORM)
+            .where(
+                ReservationORM.id == reservation_id,
+                ReservationORM.status == ReservationStatus.CONFIRMED.value,
+            )
+            .values(status=ReservationStatus.CANCELLED.value)
+        )
 
 
 class SqlAlchemyPendingActionRepository(RepositoryBase):
@@ -152,23 +201,30 @@ class SqlAlchemyPendingActionRepository(RepositoryBase):
             idempotency_key=row.idempotency_key,
             created_at=row.created_at,
             executed_at=row.executed_at,
+            result=dict(row.result) if row.result is not None else None,
         )
 
     async def get_owned(
         self, action_id: UUID, customer_id: UUID, session_id: UUID
     ) -> PendingAction | None:
         row = await self._session.scalar(
-            select(PendingActionORM).where(
+            select(PendingActionORM)
+            .where(
                 PendingActionORM.id == action_id,
                 PendingActionORM.customer_id == customer_id,
                 PendingActionORM.session_id == session_id,
             )
+            .with_for_update()
         )
         return self._to_domain(row) if row is not None else None
 
     async def get_by_idempotency_key(
         self, idempotency_key: str, customer_id: UUID
     ) -> PendingAction | None:
+        await self._session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+            {"key": f"{customer_id}:{idempotency_key}"},
+        )
         row = await self._session.scalar(
             select(PendingActionORM).where(
                 PendingActionORM.idempotency_key == idempotency_key,
@@ -190,6 +246,20 @@ class SqlAlchemyPendingActionRepository(RepositoryBase):
                 idempotency_key=action.idempotency_key,
                 created_at=action.created_at,
                 executed_at=action.executed_at,
+                result=action.result,
+            )
+        )
+
+    async def save(self, action: PendingAction) -> None:
+        await self._session.execute(
+            update(PendingActionORM)
+            .where(
+                PendingActionORM.id == action.id,
+                PendingActionORM.customer_id == action.customer_id,
+                PendingActionORM.session_id == action.session_id,
+            )
+            .values(
+                status=action.status.value, executed_at=action.executed_at, result=action.result
             )
         )
 
