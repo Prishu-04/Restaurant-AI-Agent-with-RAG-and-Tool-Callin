@@ -30,7 +30,9 @@ function backendBase() {
 
 function cookieValue(request: Request, name: string) {
   const entry = request.headers.get("cookie")?.split(";").map((item) => item.trim()).find((item) => item.startsWith(`${name}=`));
-  return entry ? decodeURIComponent(entry.slice(name.length + 1)) : "";
+  if (!entry) return "";
+  try { return decodeURIComponent(entry.slice(name.length + 1)); }
+  catch { return ""; }
 }
 
 function csrfOriginValid(request: Request) {
@@ -39,8 +41,55 @@ function csrfOriginValid(request: Request) {
 
 async function boundedBody(request: Request) {
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return null;
-  const body = new Uint8Array(await request.arrayBuffer());
-  return body.byteLength <= MAX_BODY_BYTES ? body : null;
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_BODY_BYTES) return null;
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
+async function boundedResponse(upstream: Response) {
+  const declaredLength = Number(upstream.headers.get("content-length") ?? 0);
+  if (declaredLength > 1024 * 1024) return null;
+  if (!upstream.body) return new Uint8Array();
+  const reader = upstream.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 1024 * 1024) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
 }
 
 function browserCookie(name: string, value: string, maxAge: number) {
@@ -75,8 +124,8 @@ export async function staffBackendRequest(request: Request, method: "GET" | "POS
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    const data = new Uint8Array(await upstream.arrayBuffer());
-    if (data.byteLength > 1024 * 1024) return response(502, "staff_response_too_large", "Staff response exceeded the allowed size.");
+    const data = await boundedResponse(upstream);
+    if (!data) return response(502, "staff_response_too_large", "Staff response exceeded the allowed size.");
     const headers = new Headers({ "cache-control": "no-store" });
     const contentType = upstream.headers.get("content-type");
     const requestId = upstream.headers.get("x-request-id");
