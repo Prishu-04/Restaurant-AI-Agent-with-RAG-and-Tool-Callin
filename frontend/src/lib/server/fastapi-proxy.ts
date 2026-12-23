@@ -124,7 +124,7 @@ export async function proxyToFastAPI(request: Request, endpoint: "chat" | "histo
     const requestId = upstream.headers.get("x-request-id");
     if (contentType) headers.set("content-type", contentType);
     if (requestId) headers.set("x-request-id", requestId);
-    return new Response(responseBody, { status: upstream.status, headers });
+    return new Response(Buffer.from(responseBody), { status: upstream.status, headers });
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";
     return errorResponse(
