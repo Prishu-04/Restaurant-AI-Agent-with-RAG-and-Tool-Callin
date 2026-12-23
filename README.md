@@ -1,13 +1,11 @@
 # Restaurant AI Agent with RAG and Tool Calling
 
-> A multilingual restaurant customer-assistance agent that answers menu and policy questions from trusted documents, retrieves live mock order/reservation data through controlled tools, and requires explicit confirmation before any business-record write.
+A multilingual restaurant customer-assistance agent that answers menu and policy questions from trusted documents, retrieves live mock order/reservation data through controlled tools, and requires explicit confirmation before any business-record write.
 
 **Project type:** AI/ML internship portfolio project  
 **Target:** A demonstrable, locally reproducible MVP with an optional public demo  
 **Primary implementation:** Python, FastAPI, PostgreSQL + pgvector, Pydantic, Streamlit, Docker Compose  
 **Mandatory architecture:** Clean/Hexagonal modular monolith for software engineering; layered container/data-flow design for system architecture  
-**Last research/review date:** 23 December 2026
-
 ---
 
 ## 1. Project overview
