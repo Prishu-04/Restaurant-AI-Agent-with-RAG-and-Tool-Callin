@@ -4,7 +4,8 @@ from pydantic import ValidationError
 from app.core.config import Settings
 
 
-def test_settings_require_demo_token_without_exposing_a_default() -> None:
+def test_settings_require_demo_token_without_exposing_a_default(monkeypatch) -> None:
+    monkeypatch.delenv("DEMO_API_TOKEN", raising=False)
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
 

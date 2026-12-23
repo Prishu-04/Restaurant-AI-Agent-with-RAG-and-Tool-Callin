@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Phase 0 recorded the target design. Phase 1 implements only the foundation described below: package/layer skeleton, settings and logging, truthful health endpoints, local containers, and an HTTP-only landing page. Business workflows, database schema, RAG, and agent orchestration remain for later phases.
+Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 adds the migration-managed persistence schema, owner-scoped repository use cases, and synthetic seed. RAG ingestion, chat orchestration, public business APIs, and reservation writes remain for later phases.
 
 ## Context and container view
 
@@ -61,12 +61,12 @@ flowchart LR
     ROOT -.wires.-> OBS
 ```
 
-### Implemented Phase 1 modules
+### Implemented modules
 
-- `app/domain/` contains only standard-library-based business model space and currently has no business features.
-- `app/application/ports/` declares the database readiness boundary. `app/application/use_cases/` contains the readiness use case and owns the app-to-port call.
+- `app/domain/` contains framework-independent business entities, enums, and exceptions.
+- `app/application/ports/` declares readiness, repository, seeder, and Unit of Work contracts. `app/application/use_cases/` contains readiness, structured lookup, and seed coordination use cases.
 - `app/adapters/inbound/http/` owns FastAPI routes, request correlation middleware, and transport error mapping. Routes invoke application use cases.
-- `app/adapters/outbound/persistence/` owns the SQLAlchemy async engine and a `SELECT 1` readiness adapter.
+- `app/adapters/outbound/persistence/` owns the SQLAlchemy async engine/session factory, ORM mappings, repositories, Unit of Work, idempotent seed adapter, and a `SELECT 1` readiness adapter.
 - `app/bootstrap.py` builds settings, engine, port implementation, use cases, and lifecycle cleanup. No global mutable service singleton is used.
 - `ui/` owns Streamlit rendering and an HTTPX API client. It imports no backend modules and has no database driver.
 
@@ -79,8 +79,21 @@ flowchart LR
 - `app.bootstrap` is the composition root and may wire application services to concrete adapters. It must not become a home for business rules.
 - `ui` may use its typed API client and Streamlit, but must not import `app` internals, repositories, ORM models, or database drivers. All business operations, including Confirm/Reject, cross the versioned HTTP API.
 - CLI and HTTP are separate inbound adapters over the same application use cases. The modular monolith is one deployable API application, not a set of microservices.
+- The CLI entry point reaches `app.bootstrap` to obtain wired use cases; this composition-root edge is the one explicit exception in the inbound/outbound independence contract. CLI command logic itself remains transport-only.
 
-Application ports are introduced with the relevant phase and kept small/task-oriented. The initial port is `DatabaseReadiness`; future seams include repositories and Unit of Work/transaction boundary, LLM completion/tool calling, embedding, document parsing, clock, and telemetry/audit. Domain entities and policies remain deterministic and independent of those ports.
+Application ports are introduced with the relevant phase and kept small/task-oriented. Implemented seams include `DatabaseReadiness`, typed repositories, `DemoDataSeeder`, and `UnitOfWork`; later seams include LLM completion/tool calling, embedding, document parsing, clock, and telemetry/audit. The composition root supplies a fresh Unit of Work per use-case invocation, so concurrent requests do not share session state. Domain entities and policies remain deterministic and independent of those ports.
+
+## Relational model and transaction policy
+
+PostgreSQL is the source of truth for structured operational records. The migration creates `demo_customers` as the synthetic ownership root plus the specified `menu_items`, `orders`, `order_items`, `reservations`, `knowledge_documents`, `knowledge_chunks`, `chat_sessions`, `chat_messages`, `pending_actions`, `handoff_tickets`, and `audit_events` tables. `knowledge_chunks.embedding` is PostgreSQL `vector(384)`; vector rows are retrieval evidence, not live operational truth.
+
+Prices and stored order unit prices use integer minor units plus a three-letter currency. Timestamps use timezone-aware PostgreSQL `timestamptz`; fixture timestamps include explicit UTC offsets. Primary and foreign keys, unique SKU/order/reservation codes, document version/chunk uniqueness, idempotency uniqueness, positive item quantities, nonnegative prices, allowed status checks, and owner/time/status indexes are declared in ORM metadata and the initial Alembic migration. JSONB stores allergens/tags, proposal payloads/results, and metadata.
+
+`alembic upgrade head` is the only schema creation path; deployed/runtime code does not call `metadata.create_all()`. Read-only use cases run inside a Unit of Work and roll back/close their session on exit. A write-capable use case must call the explicit UoW commit; related records should share that transaction. The Phase 2 seed operation runs all fixture merges in one transaction. `alembic downgrade` is destructive schema rollback and the initial downgrade drops project tables; it does not remove the shared `vector` extension. Back up data before a production migration rollback. No production reset endpoint exists.
+
+Repository owner lookups include both stable record code/ID and the authenticated customer/session owner in the SQL predicate. Missing and foreign-owned order/reservation records map to the same domain `ResourceNotFound` result. Model/user text is bound as query data through SQLAlchemy expressions and never interpolated as SQL syntax.
+
+The seed command is `python -m app.adapters.inbound.cli.commands seed`. It uses fixed synthetic UUIDs and stable codes and performs repeatable merges. The demo session belongs to Demo Guest A; Demo Guest B owns separate orders and reservations for isolation tests. Four self-authored policy files and small evaluation JSONL files are supplied; Phase 3 performs document ingestion. Do not delete the named Compose volume for normal shutdown. For a deliberate local wipe only, `docker compose down -v` removes the volume; then rerun migration and seed.
 
 ## Requirement ownership by layer
 
@@ -151,6 +164,6 @@ uv run lint-imports
 
 Run `uv run pytest -q` for architecture and starter API tests. The workflow is `.github/workflows/ci.yml`. These are initial foundation checks and do not prove future modules conform unless their import contracts remain maintained.
 
-## Phase 1 status and limitations
+## Phase 2 status and limitations
 
-Implemented: package/config foundation, request correlation and safe errors, database connectivity readiness, starter import contracts, container definitions, and Streamlit connectivity placeholder. Not implemented in this phase: migrations/schema, database feature repositories, chat, agent, retrieval, authentication workflows, rate-limiting middleware, or business operations. The API currently requires a configured demo token at startup but does not expose customer operations. See the ADRs and implementation plan for design decisions and later phases.
+Implemented: package/config foundation, request correlation and safe errors, database connectivity readiness, migration-managed schema, SQLAlchemy persistence adapters, owner-scoped lookup use cases, deterministic synthetic seed, integration tests, starter import contracts, container definitions, and Streamlit connectivity placeholder. Not implemented: public repository endpoints, chat, agent, retrieval, reservation writes, or production identity. Alembic offline SQL generation was checked; applying the migration and running PostgreSQL integration tests require `TEST_DATABASE_URL` pointing to PostgreSQL with pgvector. The current environment has no Docker/PostgreSQL executable, so those database-backed checks were not run locally. See the ADRs and implementation plan for design decisions and later phases.

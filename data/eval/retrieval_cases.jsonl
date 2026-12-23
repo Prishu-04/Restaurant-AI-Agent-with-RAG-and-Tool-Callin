@@ -1,0 +1,2 @@
+{"id":"retrieval-en-001","question":"What time does the demo restaurant close?","language":"en","expected_source":"opening-hours.md"}
+{"id":"retrieval-en-002","question":"What should a customer with a severe allergy do?","language":"en","expected_source":"allergy-policy.md"}

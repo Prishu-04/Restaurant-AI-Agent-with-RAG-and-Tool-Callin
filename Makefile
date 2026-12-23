@@ -1,4 +1,4 @@
-.PHONY: up down logs test lint smoke
+.PHONY: up down logs migrate seed test lint smoke
 
 up:
 	docker compose up --build -d
@@ -8,6 +8,12 @@ down:
 
 logs:
 	docker compose logs -f --tail=100
+
+migrate:
+	docker compose exec api alembic upgrade head
+
+seed:
+	docker compose exec api python -m app.adapters.inbound.cli.commands seed
 
 test:
 	uv run pytest -q

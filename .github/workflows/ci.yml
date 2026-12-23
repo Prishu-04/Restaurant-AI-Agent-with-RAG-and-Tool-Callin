@@ -7,6 +7,25 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+asyncpg://app:app_password@localhost:5432/restaurant_ai
+      TEST_DATABASE_URL: postgresql+asyncpg://app:app_password@localhost:5432/restaurant_ai
+      DEMO_API_TOKEN: synthetic-ci-token-that-is-long-enough-123456
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.1-pg16
+        env:
+          POSTGRES_DB: restaurant_ai
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d restaurant_ai"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -16,6 +35,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked --extra dev
+      - run: uv run alembic upgrade head
+      - run: uv run python -m app.adapters.inbound.cli.commands seed
+      - run: uv run python -m app.adapters.inbound.cli.commands seed
+      - run: uv run alembic check
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run lint-imports

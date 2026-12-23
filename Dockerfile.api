@@ -13,6 +13,9 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY app ./app
 COPY ui ./ui
+COPY migrations ./migrations
+COPY data ./data
+COPY alembic.ini ./alembic.ini
 RUN uv sync --locked --no-dev
 
 USER app

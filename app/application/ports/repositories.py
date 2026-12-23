@@ -1,0 +1,68 @@
+"""Task-oriented repository contracts; no SQLAlchemy types cross this boundary."""
+
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+from app.domain.entities.audit_event import AuditEvent
+from app.domain.entities.handoff_ticket import HandoffTicket
+from app.domain.entities.menu_item import MenuItem
+from app.domain.entities.order import Order
+from app.domain.entities.pending_action import PendingAction
+from app.domain.entities.reservation import Reservation
+
+
+class MenuRepository(Protocol):
+    async def search(
+        self,
+        query: str | None = None,
+        category: str | None = None,
+        dietary_tag: str | None = None,
+    ) -> list[MenuItem]: ...
+
+    async def get_by_sku(self, sku: str) -> MenuItem | None: ...
+
+
+class OrderRepository(Protocol):
+    async def get_owned_by_code(self, order_code: str, customer_id: UUID) -> Order | None: ...
+
+
+class ReservationRepository(Protocol):
+    async def get_owned_by_code(
+        self, reservation_code: str, customer_id: UUID
+    ) -> Reservation | None: ...
+
+    async def find_for_availability(self, starts_at: datetime, ends_at: datetime) -> list[int]: ...
+
+
+class PendingActionRepository(Protocol):
+    async def get_owned(
+        self, action_id: UUID, customer_id: UUID, session_id: UUID
+    ) -> PendingAction | None: ...
+
+    async def get_by_idempotency_key(
+        self, idempotency_key: str, customer_id: UUID
+    ) -> PendingAction | None: ...
+
+    async def add(self, action: PendingAction) -> None: ...
+
+
+class HandoffTicketRepository(Protocol):
+    async def get_owned(self, ticket_id: UUID, session_id: UUID) -> HandoffTicket | None: ...
+
+    async def add(self, ticket: HandoffTicket) -> None: ...
+
+
+class AuditEventRepository(Protocol):
+    async def append(
+        self,
+        request_id: UUID,
+        session_id: UUID | None,
+        event_type: str,
+        entity_type: str,
+        entity_id: UUID | None,
+        outcome: str,
+        metadata: dict[str, object],
+    ) -> None: ...
+
+    async def list_for_session(self, session_id: UUID, limit: int = 100) -> list[AuditEvent]: ...

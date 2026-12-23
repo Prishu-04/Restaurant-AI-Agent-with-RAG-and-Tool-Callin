@@ -46,3 +46,6 @@ def create_app(
     application.include_router(health_router)
     register_error_handlers(application)
     return application
+
+
+app = create_app()

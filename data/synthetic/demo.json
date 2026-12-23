@@ -1,0 +1,45 @@
+{
+  "customers": [
+    {"id": "20000000-0000-4000-8000-000000000001", "alias": "Demo Guest A"},
+    {"id": "20000000-0000-4000-8000-000000000002", "alias": "Demo Guest B"}
+  ],
+  "menu_items": [
+    {"id":"10000000-0000-4000-8000-000000000001","sku":"BOWL-001","name":"Paneer Garden Bowl","description":"Paneer, brown rice, cucumber, tomato, and mint yogurt.","price_minor":12900,"currency":"INR","category":"bowls","is_available":true,"allergens":["milk"],"dietary_tags":["vegetarian","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000002","sku":"BOWL-002","name":"Chickpea Masala Bowl","description":"Chickpeas simmered with tomato and served with rice.","price_minor":9900,"currency":"INR","category":"bowls","is_available":true,"allergens":[],"dietary_tags":["vegan","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000003","sku":"BOWL-003","name":"Peanut Noodle Bowl","description":"Rice noodles with vegetables and peanut dressing.","price_minor":11500,"currency":"INR","category":"bowls","is_available":true,"allergens":["peanuts","soy"],"dietary_tags":["vegan"]},
+    {"id":"10000000-0000-4000-8000-000000000004","sku":"CURRY-001","name":"Lentil Dal","description":"Yellow lentils, cumin, tomato, and steamed rice.","price_minor":8900,"currency":"INR","category":"mains","is_available":true,"allergens":[],"dietary_tags":["vegan","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000005","sku":"CURRY-002","name":"Butter Chicken Curry","description":"Chicken in a tomato and cream sauce with rice.","price_minor":14900,"currency":"INR","category":"mains","is_available":true,"allergens":["milk"],"dietary_tags":["halal"]},
+    {"id":"10000000-0000-4000-8000-000000000006","sku":"CURRY-003","name":"Spinach Tofu Curry","description":"Tofu and spinach in a mild plant-based curry.","price_minor":11900,"currency":"INR","category":"mains","is_available":true,"allergens":["soy"],"dietary_tags":["vegan","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000007","sku":"START-001","name":"Crispy Cauliflower","description":"Roasted cauliflower with lemon and herbs.","price_minor":6900,"currency":"INR","category":"starters","is_available":true,"allergens":[],"dietary_tags":["vegan","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000008","sku":"START-002","name":"Samosa Plate","description":"Potato and pea pastries served with chutney.","price_minor":5900,"currency":"INR","category":"starters","is_available":true,"allergens":["wheat"],"dietary_tags":["vegetarian"]},
+    {"id":"10000000-0000-4000-8000-000000000009","sku":"SALAD-001","name":"Garden Salad","description":"Seasonal greens, cucumber, tomato, and lemon dressing.","price_minor":7500,"currency":"INR","category":"salads","is_available":true,"allergens":[],"dietary_tags":["vegan","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000010","sku":"SALAD-002","name":"Feta Beet Salad","description":"Beetroot, greens, and feta cheese.","price_minor":9500,"currency":"INR","category":"salads","is_available":true,"allergens":["milk"],"dietary_tags":["vegetarian","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000011","sku":"DESSERT-001","name":"Mango Kulfi","description":"Frozen mango dessert made with dairy.","price_minor":4900,"currency":"INR","category":"desserts","is_available":true,"allergens":["milk"],"dietary_tags":["vegetarian","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000012","sku":"DESSERT-002","name":"Coconut Rice Pudding","description":"Rice pudding made with coconut milk.","price_minor":4500,"currency":"INR","category":"desserts","is_available":true,"allergens":[],"dietary_tags":["vegan","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000013","sku":"DRINK-001","name":"Masala Chai","description":"Black tea brewed with spices and milk.","price_minor":3000,"currency":"INR","category":"drinks","is_available":true,"allergens":["milk"],"dietary_tags":["vegetarian","gluten-free"]},
+    {"id":"10000000-0000-4000-8000-000000000014","sku":"DRINK-002","name":"Fresh Lime Soda","description":"Fresh lime, sparkling water, and a little sugar.","price_minor":3500,"currency":"INR","category":"drinks","is_available":false,"allergens":[],"dietary_tags":["vegan","gluten-free"]}
+  ],
+  "orders": [
+    {"id":"30000000-0000-4000-8000-000000000001","order_code":"ORD-1001","customer_id":"20000000-0000-4000-8000-000000000001","status":"preparing","created_at":"2026-12-23T08:00:00+00:00","estimated_ready_at":"2026-12-23T08:35:00+00:00","fulfilment_type":"pickup","items":[{"id":"31000000-0000-4000-8000-000000000001","menu_item_id":"10000000-0000-4000-8000-000000000001","quantity":1,"unit_price_minor":12900}]},
+    {"id":"30000000-0000-4000-8000-000000000002","order_code":"ORD-1002","customer_id":"20000000-0000-4000-8000-000000000001","status":"ready","created_at":"2026-12-23T07:00:00+00:00","estimated_ready_at":"2026-12-23T07:30:00+00:00","fulfilment_type":"delivery","items":[{"id":"31000000-0000-4000-8000-000000000002","menu_item_id":"10000000-0000-4000-8000-000000000002","quantity":2,"unit_price_minor":9900}]},
+    {"id":"30000000-0000-4000-8000-000000000003","order_code":"ORD-1003","customer_id":"20000000-0000-4000-8000-000000000001","status":"received","created_at":"2026-12-23T09:15:00+00:00","estimated_ready_at":"2026-12-23T09:50:00+00:00","fulfilment_type":"pickup","items":[{"id":"31000000-0000-4000-8000-000000000003","menu_item_id":"10000000-0000-4000-8000-000000000004","quantity":1,"unit_price_minor":8900}]},
+    {"id":"30000000-0000-4000-8000-000000000004","order_code":"ORD-1004","customer_id":"20000000-0000-4000-8000-000000000001","status":"completed","created_at":"2026-12-22T12:00:00+00:00","estimated_ready_at":null,"fulfilment_type":"delivery","items":[{"id":"31000000-0000-4000-8000-000000000004","menu_item_id":"10000000-0000-4000-8000-000000000005","quantity":1,"unit_price_minor":14900}]},
+    {"id":"30000000-0000-4000-8000-000000000005","order_code":"ORD-2001","customer_id":"20000000-0000-4000-8000-000000000002","status":"cancelled","created_at":"2026-12-22T11:00:00+00:00","estimated_ready_at":null,"fulfilment_type":"pickup","items":[{"id":"31000000-0000-4000-8000-000000000005","menu_item_id":"10000000-0000-4000-8000-000000000006","quantity":1,"unit_price_minor":11900}]},
+    {"id":"30000000-0000-4000-8000-000000000006","order_code":"ORD-2002","customer_id":"20000000-0000-4000-8000-000000000002","status":"preparing","created_at":"2026-12-23T06:00:00+00:00","estimated_ready_at":"2026-12-23T06:45:00+00:00","fulfilment_type":"delivery","items":[{"id":"31000000-0000-4000-8000-000000000006","menu_item_id":"10000000-0000-4000-8000-000000000007","quantity":2,"unit_price_minor":6900}]}
+  ],
+  "reservations": [
+    {"id":"40000000-0000-4000-8000-000000000001","reservation_code":"RSV-1001","customer_id":"20000000-0000-4000-8000-000000000001","customer_alias":"Demo Guest A","party_size":4,"starts_at":"2026-12-24T19:00:00+05:30","status":"confirmed","created_at":"2026-12-20T10:00:00+00:00"},
+    {"id":"40000000-0000-4000-8000-000000000002","reservation_code":"RSV-1002","customer_id":"20000000-0000-4000-8000-000000000001","customer_alias":"Demo Guest A","party_size":2,"starts_at":"2026-12-25T18:30:00+05:30","status":"confirmed","created_at":"2026-12-21T10:00:00+00:00"},
+    {"id":"40000000-0000-4000-8000-000000000003","reservation_code":"RSV-1003","customer_id":"20000000-0000-4000-8000-000000000001","customer_alias":"Demo Guest A","party_size":5,"starts_at":"2026-12-26T20:00:00+05:30","status":"cancelled","created_at":"2026-12-22T10:00:00+00:00"},
+    {"id":"40000000-0000-4000-8000-000000000004","reservation_code":"RSV-1004","customer_id":"20000000-0000-4000-8000-000000000001","customer_alias":"Demo Guest A","party_size":3,"starts_at":"2026-12-27T19:30:00+05:30","status":"confirmed","created_at":"2026-12-22T11:00:00+00:00"},
+    {"id":"40000000-0000-4000-8000-000000000005","reservation_code":"RSV-2001","customer_id":"20000000-0000-4000-8000-000000000002","customer_alias":"Demo Guest B","party_size":2,"starts_at":"2026-12-24T19:00:00+05:30","status":"confirmed","created_at":"2026-12-20T11:00:00+00:00"},
+    {"id":"40000000-0000-4000-8000-000000000006","reservation_code":"RSV-2002","customer_id":"20000000-0000-4000-8000-000000000002","customer_alias":"Demo Guest B","party_size":6,"starts_at":"2026-12-25T20:00:00+05:30","status":"completed","created_at":"2026-12-21T11:00:00+00:00"}
+  ],
+  "demo_session": {
+    "id":"50000000-0000-4000-8000-000000000001",
+    "demo_customer_id":"20000000-0000-4000-8000-000000000001",
+    "created_at":"2026-12-23T00:00:00+00:00",
+    "last_seen_at":"2026-12-23T00:00:00+00:00",
+    "language":"en"
+  }
+}

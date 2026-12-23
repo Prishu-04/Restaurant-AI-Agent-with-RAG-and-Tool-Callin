@@ -410,6 +410,7 @@ Use synthetic fixtures and a seeded demo identity. Do not import actual restaura
 
 | Table | Essential fields | Purpose |
 |---|---|---|
+| `demo_customers` | `id`, `alias`, `created_at` | Synthetic identity root for ownership-scoped demo records and sessions. |
 | `menu_items` | `id`, `sku`, `name`, `description`, `price_minor`, `currency`, `category`, `is_available`, `allergens`, `dietary_tags` | Exact menu facts. Store currency values as integer minor units, not floating point. |
 | `orders` | `id`, `order_code`, `customer_id`, `status`, `created_at`, `estimated_ready_at`, `fulfilment_type` | Synthetic order tracking. |
 | `order_items` | `id`, `order_id`, `menu_item_id`, `quantity`, `unit_price_minor` | Itemized mock orders. |
@@ -733,24 +734,28 @@ restaurant-ai-agent/
 - Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/) for local development
 - Docker Desktop (or Docker Engine with the Compose plugin) for the container stack
 
-The Phase 1 foundation does not call an LLM or download the embedding model, so no provider key or model download is needed yet. Later phases will add explicit setup requirements.
+The current foundation does not call an LLM or download the embedding model, so no provider key or model download is needed yet. Later phases will add explicit setup requirements.
 
-### Quick start (Phase 1 foundation)
+### Quick start (Phases 1–2)
 
 ```bash
-# 1. Create private local configuration and replace both placeholder values.
+# 1. Create private local configuration and replace the placeholder values.
 cp .env.example .env
 
 # 2. Start API, Streamlit UI, and PostgreSQL/pgvector.
 docker compose up --build -d
 
-# 3. Inspect the landing page and health endpoints.
+# 3. Apply schema migrations and load stable synthetic data.
+docker compose exec api alembic upgrade head
+docker compose exec api python -m app.adapters.inbound.cli.commands seed
+
+# 4. Inspect the landing page and health endpoints.
 # UI:       http://localhost:8501
 # API docs: http://localhost:8000/docs
 # Liveness: http://localhost:8000/health/live
 # Readiness: http://localhost:8000/health/ready
 
-# 4. Run the local starter checks.
+# 5. Run the local checks.
 uv sync --locked --extra dev
 uv run pytest -q
 uv run ruff check .
@@ -758,15 +763,15 @@ uv run ruff format --check .
 uv run lint-imports
 uv run python scripts/smoke_test.py
 
-# 5. Stop containers. The named database volume is retained.
+# 6. Stop containers. The named database volume is retained.
 docker compose down
 ```
 
-Use `docker compose down -v` only when you explicitly want to delete the local database volume. The Phase 1 landing page has a disabled chat field; schema migrations, seed/ingestion commands, RAG, and business workflows arrive in later phases.
+Use `docker compose down -v` only when you explicitly want to delete the local database volume. The landing page still has a disabled chat field. Knowledge ingestion, RAG, and business write workflows arrive in later phases. Seeding is repeatable and uses only synthetic fixtures; it updates stable fixture IDs and does not provide a reset endpoint.
 
 ### Make targets
 
-`make up`, `make down`, `make logs`, `make test`, `make lint`, and `make smoke` wrap the matching local commands. On Windows, use Docker Compose and `uv` commands directly if GNU Make is unavailable.
+`make up`, `make down`, `make logs`, `make migrate`, `make seed`, `make test`, `make lint`, and `make smoke` wrap the matching local commands. On Windows, use Docker Compose and `uv` commands directly if GNU Make is unavailable.
 
 ### Example demo scenarios
 
