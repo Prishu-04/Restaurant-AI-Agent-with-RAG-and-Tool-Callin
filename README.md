@@ -5,8 +5,7 @@
 **Project type:** AI/ML internship portfolio project  
 **Target:** A demonstrable, locally reproducible MVP with an optional public demo  
 **Primary implementation:** Python, FastAPI, PostgreSQL + pgvector, Pydantic, Streamlit, Docker Compose  
-**Mandatory architecture:** Clean/Hexagonal modular monolith for software engineering; layered container/data-flow design for system architecture  
-**Last research/review date:** 23 December 2026
+**Mandatory architecture:** Clean/Hexagonal modular monolith for software engineering; layered container/data-flow design for system architecture
 
 ---
 
