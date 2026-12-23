@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
+from app.application.chat import ChatMessage
 from app.domain.entities.audit_event import AuditEvent
 from app.domain.entities.handoff_ticket import HandoffTicket
 from app.domain.entities.menu_item import MenuItem
@@ -27,6 +28,12 @@ class SessionRepository(Protocol):
     async def get_customer_id(self, session_id: UUID) -> UUID | None: ...
 
     async def get_customer_alias(self, customer_id: UUID) -> str | None: ...
+
+
+class ChatMessageRepository(Protocol):
+    async def add(self, message: ChatMessage) -> None: ...
+
+    async def list_for_session(self, session_id: UUID, limit: int = 100) -> list[ChatMessage]: ...
 
 
 class OrderRepository(Protocol):

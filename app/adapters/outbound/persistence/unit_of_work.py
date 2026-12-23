@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.outbound.persistence.knowledge_repository import SqlAlchemyKnowledgeRepository
 from app.adapters.outbound.persistence.repositories import (
     SqlAlchemyAuditEventRepository,
+    SqlAlchemyChatMessageRepository,
     SqlAlchemyHandoffTicketRepository,
     SqlAlchemyMenuRepository,
     SqlAlchemyOrderRepository,
@@ -33,6 +34,7 @@ class SqlAlchemyUnitOfWork:
         self.handoff_tickets = SqlAlchemyHandoffTicketRepository(self._session)
         self.audit_events = SqlAlchemyAuditEventRepository(self._session)
         self.sessions = SqlAlchemySessionRepository(self._session)
+        self.chat_messages = SqlAlchemyChatMessageRepository(self._session)
         self.knowledge = SqlAlchemyKnowledgeRepository(self._session)
         return self
 

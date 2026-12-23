@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.outbound.persistence.orm_models import (
     AuditEventORM,
+    ChatMessageORM,
     ChatSessionORM,
     DemoCustomerORM,
     HandoffTicketORM,
@@ -16,6 +17,7 @@ from app.adapters.outbound.persistence.orm_models import (
     PendingActionORM,
     ReservationORM,
 )
+from app.application.chat import ChatMessage
 from app.domain.entities.audit_event import AuditEvent
 from app.domain.entities.handoff_ticket import HandoffTicket
 from app.domain.entities.menu_item import MenuItem
@@ -88,6 +90,35 @@ class SqlAlchemySessionRepository(RepositoryBase):
         return await self._session.scalar(
             select(DemoCustomerORM.alias).where(DemoCustomerORM.id == customer_id)
         )
+
+
+class SqlAlchemyChatMessageRepository(RepositoryBase):
+    @staticmethod
+    def _to_domain(row: ChatMessageORM) -> ChatMessage:
+        return ChatMessage(
+            row.id, row.session_id, row.role, row.content, row.created_at, dict(row.metadata_json)
+        )
+
+    async def add(self, message: ChatMessage) -> None:
+        self._session.add(
+            ChatMessageORM(
+                id=message.id,
+                session_id=message.session_id,
+                role=message.role,
+                content=message.content,
+                created_at=message.created_at,
+                metadata_json=message.metadata,
+            )
+        )
+
+    async def list_for_session(self, session_id: UUID, limit: int = 100) -> list[ChatMessage]:
+        rows = await self._session.scalars(
+            select(ChatMessageORM)
+            .where(ChatMessageORM.session_id == session_id)
+            .order_by(ChatMessageORM.created_at.desc(), ChatMessageORM.id.desc())
+            .limit(max(1, min(limit, 200)))
+        )
+        return list(reversed([self._to_domain(row) for row in rows]))
 
 
 class SqlAlchemyOrderRepository(RepositoryBase):

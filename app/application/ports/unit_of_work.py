@@ -5,6 +5,7 @@ from typing import Protocol, Self
 
 from app.application.ports.repositories import (
     AuditEventRepository,
+    ChatMessageRepository,
     HandoffTicketRepository,
     MenuRepository,
     OrderRepository,
@@ -22,6 +23,7 @@ class UnitOfWork(Protocol):
     handoff_tickets: HandoffTicketRepository
     audit_events: AuditEventRepository
     sessions: SessionRepository
+    chat_messages: ChatMessageRepository
 
     async def __aenter__(self) -> Self: ...
 

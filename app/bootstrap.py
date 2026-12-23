@@ -21,14 +21,17 @@ from app.application.ports.readiness import DatabaseReadiness
 from app.application.services.chunk_documents import DocumentChunker
 from app.application.tools.registry import ToolRegistry
 from app.application.use_cases.authenticate_demo_session import AuthenticateDemoSession
+from app.application.use_cases.chat_history import ChatHistory
 from app.application.use_cases.check_readiness import CheckReadiness
 from app.application.use_cases.check_reservation_availability import CheckReservationAvailability
 from app.application.use_cases.confirm_pending_action import ConfirmPendingAction
 from app.application.use_cases.find_reservations_for_availability import (
     FindReservationsForAvailability,
 )
+from app.application.use_cases.get_handoff_status import GetHandoffStatus
 from app.application.use_cases.get_menu_item_details import GetMenuItemDetails
 from app.application.use_cases.get_order_status import GetOrderStatus
+from app.application.use_cases.get_pending_action import GetPendingAction
 from app.application.use_cases.get_reservation import GetReservation
 from app.application.use_cases.ingest_documents import IngestDocuments
 from app.application.use_cases.propose_reservation import ProposeReservation
@@ -62,6 +65,10 @@ class Container:
     seed_demo_data: SeedDemoData
     ingest_documents: IngestDocuments
     retrieve_knowledge: RetrieveKnowledge
+    chat_history: ChatHistory = field(init=False)
+    get_pending_action: GetPendingAction = field(init=False)
+    get_handoff_status: GetHandoffStatus = field(init=False)
+    session_factory: async_sessionmaker[AsyncSession]
     agent: RestaurantAgent = field(init=False)
     llm_provider: LLMProvider
     engine: AsyncEngine | None = None
@@ -123,10 +130,14 @@ def build_container(settings: Settings, readiness: DatabaseReadiness | None = No
             settings.retrieval_top_k,
             settings.retrieval_min_score,
         ),
+        session_factory=session_factory,
         llm_provider=provider,
         engine=engine,
     )
     container.tool_registry = ToolRegistry(container)
+    container.chat_history = ChatHistory(uow_factory)
+    container.get_pending_action = GetPendingAction(uow_factory)
+    container.get_handoff_status = GetHandoffStatus(uow_factory)
     container.agent = RestaurantAgent(
         provider,
         container.tool_registry,

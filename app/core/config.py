@@ -1,6 +1,7 @@
 """Validated environment-backed application settings."""
 
 from typing import Literal
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, field_validator
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     agent_max_tool_turns: int = Field(default=4, ge=1, le=8)
     agent_timeout_seconds: float = Field(default=20, gt=0, le=120)
     agent_max_context_chars: int = Field(default=16000, ge=1000, le=64000)
+    max_request_bytes: int = Field(default=16384, ge=1024, le=1_048_576)
 
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_dimensions: int = Field(default=384, gt=0)
@@ -38,6 +40,7 @@ class Settings(BaseSettings):
 
     action_ttl_minutes: int = Field(default=10, gt=0, le=1440)
     demo_api_token: SecretStr
+    demo_session_id: UUID | None = None
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:8501"])
     rate_limit_per_minute: int = Field(default=30, gt=0)
     otel_exporter_otlp_endpoint: str | None = None

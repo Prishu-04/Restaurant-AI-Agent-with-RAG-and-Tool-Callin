@@ -49,7 +49,7 @@ def test_typed_tool_endpoint_requires_server_authenticated_context() -> None:
     container = build_container(make_settings(), StaticReadiness(True))
     with TestClient(create_app(make_settings(), container)) as client:
         response = client.post(
-            "/v1/tools/get_order_status",
+            "/api/v1/tools/get_order_status",
             headers={"X-Demo-Session-ID": "50000000-0000-4000-8000-000000000001"},
             json={"arguments": {"order_code": "ORD-1001"}},
         )

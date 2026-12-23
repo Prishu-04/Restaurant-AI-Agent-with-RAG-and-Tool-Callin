@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 added migration-managed persistence, owner-scoped lookups, and synthetic seed. Phase 3 adds offline document ingestion and online evidence retrieval. Phase 4 adds typed business tools and proposal/approval workflows. Phase 5 adds provider-neutral bounded orchestration and Gemini/Ollama adapters. Public conversation routes and the final Streamlit conversation flow remain out of scope.
+Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 added migration-managed persistence, owner-scoped lookups, and synthetic seed. Phase 3 adds offline document ingestion and online evidence retrieval. Phase 4 adds typed business tools and proposal/approval workflows. Phase 5 adds provider-neutral bounded orchestration and Gemini/Ollama adapters. Phase 6 adds authenticated versioned conversation/action/handoff routes and the Streamlit client.
 
 ## Context and container view
 
@@ -93,6 +93,10 @@ For Phase 5, `LLMProvider` exposes neutral request, response, function-call, and
 Prompt policy is versioned with `SYSTEM_PROMPT_VERSION`; prompts and traces contain no credentials. Traces record intent, provider/model, tool name, validation outcome, duration, token counts, and retrieved chunk IDs/scores without logging user text, provider payloads, or retrieved text. Knowledge answers are generated only after sufficient retrieval and are returned only when every citation points to retrieved metadata.
 
 Reservation language is parsed conservatively for explicit party size, relative date, and time in the configured IANA timezone. Missing values trigger a clarification response; complete slots are converted to UTC before proposal dispatch. Reservation writes remain pending proposals until the existing authenticated confirmation API executes them.
+
+For Phase 6, `app/adapters/inbound/http/dependencies.py` owns settings, database-session, authenticated-context, orchestrator, and request-ID dependencies. `/api/v1` routes validate boundary schemas and call application use cases; the UI uses only `ui.api_client` and HTTP. Session IDs are treated as selectors and are checked against the customer mapping after constant-time demo-token validation. The API persists only user/assistant text plus citation and pending-action references. Confirmation and rejection are separate authenticated requests; confirmation calls `ConfirmPendingAction` directly without model orchestration.
+
+Request IDs appear in response bodies/headers and safe structured errors. Configurable per-client request-rate and body-size limits apply before route handling; CORS uses the configured origin allow-list with credentials disabled. Handoff status is session-scoped. A staff UI is out of scope; the operator CLI view is documented in `README.md` as a PostgreSQL query available only through the database service.
 
 ## Relational model and transaction policy
 
@@ -214,3 +218,7 @@ Implemented: domain policies for menu queries, order status, reservation capacit
 ## Phase 5 status
 
 Implemented: provider-neutral LLM contracts, Gemini Interactions and capability-checked Ollama adapters, bilingual deterministic intent routing, versioned grounding/language/safety prompt policy, bounded tool orchestration, server-side reservation time normalization, and redacted structured traces. Deterministic fake-provider tests cover grounded citations, abstention, English/Hindi greetings, proposal-only reservation behavior, tool rejection, timezone conversion, and provider failure. No public conversation endpoint or final Streamlit conversation interaction is included. Provider behavior and test evidence are recorded in `docs/phase-5-report.md`.
+
+## Phase 6 status
+
+Implemented: authenticated `/api/v1/chat`, session-owned history, action read/confirm/reject, handoff submit/status, strict HTTP DTOs, normalized errors, request limits, and a Streamlit API client with exact-action confirmation cards. `tests/e2e/test_core_journeys.py` exercises policy citations, owned order lookup, rejected and confirmed reservation proposals, cross-session denial, handoff, history, health, docs, authentication, request size, and rate limits through HTTP. The route boundary architecture test rejects imports of outbound persistence internals. The e2e harness uses deterministic application-service doubles; real PostgreSQL write execution remains covered by the separate integration suite.

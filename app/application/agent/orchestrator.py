@@ -32,6 +32,7 @@ class AgentResponse:
     intent: str
     citations: tuple[dict[str, object], ...] = ()
     pending_action: dict[str, object] | None = None
+    handoff_state: dict[str, object] | None = None
     prompt_version: str = SYSTEM_PROMPT_VERSION
 
 
@@ -146,6 +147,7 @@ class RestaurantAgent:
         tool_results: tuple[LLMToolResult, ...] = ()
         continuation_id = None
         pending_action = None
+        handoff_state = None
         try:
             async with asyncio.timeout(self._timeout):
                 for turn in range(self._max_turns + 1):
@@ -181,6 +183,7 @@ class RestaurantAgent:
                             answer,
                             routed.intent.value,
                             pending_action=pending_action,
+                            handoff_state=handoff_state,
                         )
                     if turn >= self._max_turns or not response.tool_calls:
                         return AgentResponse(
@@ -228,6 +231,8 @@ class RestaurantAgent:
                                     "requested_local_time": local_time,
                                 }
                             )
+                    elif call.name == "request_human_handoff":
+                        handoff_state = dict(result.data)
                     tool_results = (
                         LLMToolResult(call.call_id, call.name, result.model_dump(mode="json")),
                     )
