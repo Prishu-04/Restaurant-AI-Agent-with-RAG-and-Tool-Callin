@@ -22,10 +22,14 @@ describe("same-origin FastAPI proxy", () => {
       message: "The demo is synthetic.", language: "en", citations: [], request_id: "api-request-1",
       pending_action: null, handoff_state: null,
     });
-    const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response(upstreamPayload, {
-      status: 200,
-      headers: { "content-type": "application/json", "x-request-id": "api-request-1", "set-cookie": "private=secret" },
-    }));
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return new Response(upstreamPayload, {
+        status: 200,
+        headers: { "content-type": "application/json", "x-request-id": "api-request-1", "set-cookie": "private=secret" },
+      });
+    });
     globalThis.fetch = fetchMock as typeof fetch;
 
     const response = await proxyToFastAPI(new Request("http://website.test/api/assistant/chat", {
@@ -38,7 +42,7 @@ describe("same-origin FastAPI proxy", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("http://fastapi.test/api/v1/chat");
     expect(headers.get("authorization")).toBe("Bearer test-server-secret-never-return-this");
     expect(headers.get("x-demo-session-id")).toBe("50000000-0000-4000-8000-000000000001");
-    expect(forwarded?.body).toBe(JSON.stringify({ message: "Is the demo synthetic?" }));
+    expect(new TextDecoder().decode(forwarded?.body as Uint8Array)).toBe(JSON.stringify({ message: "Is the demo synthetic?" }));
     expect(response.status).toBe(200);
     expect(response.headers.get("x-request-id")).toBe("api-request-1");
     expect(response.headers.get("set-cookie")).toBeNull();

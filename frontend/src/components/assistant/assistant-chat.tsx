@@ -129,7 +129,10 @@ export function AssistantChat() {
     }
   }, []);
 
-  useEffect(() => { void loadHistory(); }, [loadHistory]);
+  useEffect(() => {
+    const task = window.setTimeout(() => { void loadHistory(); }, 0);
+    return () => window.clearTimeout(task);
+  }, [loadHistory]);
   useEffect(() => {
     transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" });
   }, [turns, sending]);
@@ -175,7 +178,7 @@ export function AssistantChat() {
       {loadError && <div className="chat-error" role="alert"><strong>Conversation unavailable</strong><p>{loadError}</p><Button type="button" variant="secondary" onClick={() => void loadHistory()} disabled={loadingHistory}>Try loading again</Button></div>}
       <ol className="chat-transcript" aria-label="Conversation history" aria-live="polite" ref={transcriptRef}>
         {loadingHistory && turns.length === 0 && <li className="history-loading" role="status">Loading conversation history…</li>}
-        {!loadingHistory && !loadError && orderedTurns.length === 0 && <li className="chat-empty">
+        {!loadingHistory && !loadError && turns.length === 0 && <li className="chat-empty">
           <h2>Start with a demo question</h2>
           <p>These prompts refer to information included in the project’s synthetic demo content.</p>
           <div className="suggestion-list">{suggestions.map((question) => <button type="button" key={question} onClick={() => { setDraft(question); void sendMessage(question); }} disabled={sending}>{question}</button>)}</div>

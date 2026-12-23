@@ -84,7 +84,7 @@ export async function proxyToFastAPI(request: Request, endpoint: "chat" | "histo
         accept: "application/json",
         ...(body ? { "content-type": "application/json" } : {}),
       },
-      ...(body ? { body } : {}),
+      ...(body ? { body: Buffer.from(body) } : {}),
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
