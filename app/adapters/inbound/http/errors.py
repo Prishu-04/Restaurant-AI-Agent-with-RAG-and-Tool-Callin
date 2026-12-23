@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.errors import ApplicationError
-from app.domain.exceptions import InvalidBusinessData, ResourceNotFound
+from app.domain.exceptions import InvalidBusinessData, PermissionDenied, ResourceNotFound
 
 logger = logging.getLogger("restaurant_api.errors")
 
@@ -22,6 +22,16 @@ def register_error_handlers(app: FastAPI) -> None:
             status_code=422,
             content={
                 "error": {"code": "invalid_business_data", "message": "The request is invalid."},
+                "request_id": getattr(request.state, "request_id", None),
+            },
+        )
+
+    @app.exception_handler(PermissionDenied)
+    async def permission_denied_handler(request: Request, _error: PermissionDenied) -> JSONResponse:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "error": {"code": "forbidden", "message": "This staff role cannot perform this action."},
                 "request_id": getattr(request.state, "request_id", None),
             },
         )

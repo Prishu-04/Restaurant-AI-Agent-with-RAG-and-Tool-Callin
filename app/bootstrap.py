@@ -15,6 +15,7 @@ from app.adapters.outbound.persistence.database import (
 )
 from app.adapters.outbound.persistence.seed_data import SqlAlchemyDemoDataSeeder
 from app.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
+from app.adapters.outbound.security.pbkdf2_password_hasher import Pbkdf2PasswordHasher
 from app.application.agent.orchestrator import RestaurantAgent
 from app.application.ports.llm_provider import LLMProvider
 from app.application.ports.readiness import DatabaseReadiness
@@ -44,6 +45,8 @@ from app.application.use_cases.request_human_handoff import RequestHumanHandoff
 from app.application.use_cases.retrieve_knowledge import RetrieveKnowledge
 from app.application.use_cases.search_menu import SearchMenu
 from app.application.use_cases.seed_demo_data import SeedDemoData
+from app.application.use_cases.staff_authentication import StaffAuthentication
+from app.application.use_cases.staff_workspace import StaffWorkspace
 from app.core.config import Settings
 
 
@@ -63,6 +66,8 @@ class Container:
     request_human_handoff: RequestHumanHandoff
     tool_registry: ToolRegistry = field(init=False)
     authenticate_demo_session: AuthenticateDemoSession
+    staff_authentication: StaffAuthentication
+    staff_workspace: StaffWorkspace
     reject_pending_action: RejectPendingAction
     seed_demo_data: SeedDemoData
     ingest_documents: IngestDocuments
@@ -112,6 +117,8 @@ def build_container(settings: Settings, readiness: DatabaseReadiness | None = No
         check_readiness=CheckReadiness(readiness_adapter),
         browse_public_menu=BrowsePublicMenu(uow_factory),
         authenticate_demo_session=AuthenticateDemoSession(uow_factory),
+        staff_authentication=StaffAuthentication(uow_factory, Pbkdf2PasswordHasher()),
+        staff_workspace=StaffWorkspace(uow_factory),
         reject_pending_action=RejectPendingAction(uow_factory),
         search_menu=SearchMenu(uow_factory),
         get_order_status=GetOrderStatus(uow_factory),
