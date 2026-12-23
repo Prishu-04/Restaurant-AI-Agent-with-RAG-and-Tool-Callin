@@ -60,10 +60,10 @@ Commands ran on 2026-12-23 from the working tree. A unique `phase9final` Compose
 | Explicit synthetic seed | Passed: 2 customers, 14 menu items, 6 orders, 6 reservations, 1 session. |
 | Explicit ingestion | Passed: 7 scanned/ingested documents, 22 chunks, 0 skipped files, 0 errors; configured Sentence Transformers model. |
 | `alembic check` | Passed: “No new upgrade operations detected.” |
-| `uv run pytest -q` against PostgreSQL/pgvector | **87 passed**, 1 upstream Starlette deprecation warning, 24.66 seconds. |
+| `uv run pytest -q` against PostgreSQL/pgvector before final docs-only edits | Passed **87 tests**, 1 upstream Starlette deprecation warning, 24.66 seconds on the isolated host-published DB. |
 | Ruff lint / format, `uv lock --check`, `lint-imports` | All passed; Ruff said “All checks passed!”, 126 files formatted, 3 import contracts kept. |
 | Scoped mypy | Passed: “Success: no issues found in 7 source files.” |
-| Full API and UI Docker builds | Passed. API and UI containers started healthy as non-root `app`; DB healthy. |
+| Full API and UI Docker builds | Passed before final docs-only edits. A repeat after the last README edit was blocked by Docker Desktop's read-only container metadata store; see final gate note below. API/UI containers had previously started healthy as non-root `app`; DB healthy. |
 | Compose config | `docker compose -p phase9final config --quiet`: passed. |
 | `scripts/smoke_test.py` | Liveness HTTP 200; readiness HTTP 200. |
 | `scripts/deployment_smoke.py --skip-provider-chat` | Passed liveness/readiness, owner-scoped order status, rejected proposal, confirmed proposal, and handoff. Provider chat/citations explicitly skipped due absent provider credentials. The synthetic reservation created by this smoke was deleted afterward. |
@@ -72,6 +72,8 @@ Commands ran on 2026-12-23 from the working tree. A unique `phase9final` Compose
 | Markdown local links | Passed after replacing two machine-absolute links in the historical Phase 3 report. |
 
 The first local deployment-smoke invocation stopped before requests because its session environment value was empty. It was rerun with the documented synthetic session ID and passed the checks above. No claim is based on the failed invocation.
+
+After the final README-only edit, the final gate was rerun. The no-DB host invocation produced 77 passed/10 skipped as expected when integration configuration was absent. A configured repeat produced 77 passed and 10 PostgreSQL integration failures because Docker Desktop failed while recreating the isolated DB: `commit failed: write .../metadata.db: read-only file system`; the formerly published host DB port was no longer available. The same full suite had already passed 87/87 locally before that storage failure, and GitHub Actions run 51393484853 passed the full suite on the same application code. Lint, type, import, Markdown-link, and Compose config passed after the documentation edit. An API/UI rebuild was attempted after the last README edit and was blocked by the same read-only metadata store, so the earlier successful builds do not include that final README text. This infrastructure failure is recorded rather than reported as a passing final rerun.
 
 ## CI evidence
 

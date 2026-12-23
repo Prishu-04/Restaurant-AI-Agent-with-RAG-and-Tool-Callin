@@ -117,11 +117,13 @@ Synthetic data only. Demo token/session binding is not user identity. Owner-scop
 
 English and Hindi are intended, but the rule-based router is imperfect. Multilingual embeddings do not guarantee multilingual answer quality. Search is exact vector search without ANN. There is no real POS/reservation integration, payment, staff/admin console, production identity, multi-tenant setup, distributed rate limiter, or verified hosted deployment. Allergy guidance is not medical advice. See [known limitations](docs/known-limitations.md).
 
-Use [the 2–3 minute demo script](docs/demo-script.md). No screenshots are checked in; only capture real UI states after running the demo, without secrets or personal data. Optional hosted split deployment is documented in [deployment.md](docs/deployment.md). Hosted status: **not deployed**.
+Use [the 2–3 minute demo script](docs/demo-script.md). No screenshots are checked in; [screenshot evidence status and capture checklist](docs/screenshots.md) explain the gap. Optional hosted split deployment is documented in [deployment.md](docs/deployment.md). Hosted status: **not deployed**.
 
 ## Acknowledgements and résumé evidence
 
-Design inspiration includes restaurant support/RAG and human-approval workflow projects listed in the original project brief (retained in repository history); no code from those repositories is claimed as incorporated. Components are pinned in `pyproject.toml`/`uv.lock`. References: [multilingual embedding model](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [Google Gen AI SDK](https://github.com/googleapis/python-genai), [Gemini function calling](https://ai.google.dev/gemini-api/docs/function-calling), [Ollama API](https://github.com/ollama/ollama/blob/main/docs/api.md), [pgvector](https://github.com/pgvector/pgvector), [FastAPI](https://fastapi.tiangolo.com/), and [Streamlit](https://docs.streamlit.io/). No repository licence has been selected or added.
+Design inspiration includes [Restaurant-AI](https://github.com/julmeratan/Restaurant-AI), [HutMate-AI](https://github.com/arpanpramanik2003/HutMate-AI), and [GoodFoodsAI](https://github.com/imjr18/GoodFoodsAI), reviewed as prior art for restaurant RAG, tools, and approval flows. No code from those repositories is claimed as incorporated. Components are pinned in `pyproject.toml`/`uv.lock`. References: [multilingual embedding model](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), [Google Gen AI SDK](https://github.com/googleapis/python-genai), [Gemini function calling](https://ai.google.dev/gemini-api/docs/function-calling), [Ollama API](https://github.com/ollama/ollama/blob/main/docs/api.md), [pgvector](https://github.com/pgvector/pgvector), [FastAPI](https://fastapi.tiangolo.com/), and [Streamlit](https://docs.streamlit.io/). No repository licence has been selected or added.
+
+Final requirement and architecture evidence matrices are in the [Phase 9 report](docs/phase-9-report.md).
 
 Résumé bullets:
 

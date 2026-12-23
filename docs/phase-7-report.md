@@ -31,7 +31,7 @@ The score is not hidden behind threshold changes: retrieval missed 6/37 positive
 
 ## Verification
 
-- Full suite with PostgreSQL/pgvector available: **87 passed**, one upstream Starlette deprecation warning. Final Phase 9 rerun: 87 passed in 24.66 seconds.
+- Full suite with PostgreSQL/pgvector available: **87 passed**, one upstream Starlette deprecation warning. Final Phase 9 pre-documentation-edit run: 87 passed in 24.66 seconds. A subsequent run after the final README-only edit was blocked by Docker Desktop's read-only container storage; see `docs/phase-9-report.md`.
 - Security, ownership, write-safety, stale-capacity, replay, and concurrency integration subset: **8 passed**.
 - Ruff check/format, lock consistency, import-linter contracts: passed.
 - Mypy passed for the six changed Phase 7 modules using `--follow-imports=skip --ignore-missing-imports`. Whole-app mypy currently reports 38 pre-existing issues in unrelated modules; the Phase 7 gate is intentionally scoped and does not claim whole-app typing compliance.

@@ -13,4 +13,4 @@ Build one deployable Python application as a modular monolith using Clean/Hexago
 
 ## Consequences
 
-Features can be tested behind ports and remain in one deployable system. Import contracts must prevent domain-to-adapter and UI-to-database coupling. Material future architecture changes require an ADR and synchronized diagrams/tests/docs. This is a target decision; the repository does not yet contain the implementation.
+Features are tested behind ports and remain in one deployable API application. Implemented dependency contracts are in `pyproject.toml`; UI and route boundaries are also checked by `tests/architecture/test_import_boundaries.py`. The implementation evidence and accepted limits are recorded in `docs/architecture.md` and `docs/phase-9-report.md`. Material future architecture changes require an ADR and synchronized diagrams/tests/docs.
