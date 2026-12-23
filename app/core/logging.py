@@ -33,6 +33,31 @@ class JsonFormatter(logging.Formatter):
         if request_id:
             payload["request_id"] = request_id
             payload["trace_id"] = request_id
+        safe_fields = (
+            "intent",
+            "tool",
+            "validation",
+            "result",
+            "reason",
+            "provider",
+            "model",
+            "input_tokens",
+            "output_tokens",
+            "latency_ms",
+            "embedding_latency_ms",
+            "retrieval_latency_ms",
+            "total_retrieval_latency_ms",
+            "llm_latency_ms",
+            "tool_latency_ms",
+            "total_latency_ms",
+            "retrieved_count",
+            "accepted_count",
+            "tool_status",
+        )
+        for field in safe_fields:
+            value = getattr(record, field, None)
+            if value is not None:
+                payload[field] = value
         return json.dumps(payload, ensure_ascii=False)
 
 

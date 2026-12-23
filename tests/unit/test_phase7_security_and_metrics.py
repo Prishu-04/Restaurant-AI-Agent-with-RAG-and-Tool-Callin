@@ -155,8 +155,14 @@ def test_json_logs_redact_credentials_emails_and_carry_trace_id():
         None,
     )
     record.request_id = "11111111-1111-4111-8111-111111111111"
+    record.model = "test-model"
+    record.input_tokens = 4
+    record.prompt = "private user text"
     payload = json.loads(JsonFormatter().format(record))
     assert "abc123" not in payload["message"]
     assert "sk-real" not in payload["message"]
     assert "person@example.test" not in payload["message"]
     assert payload["trace_id"] == record.request_id
+    assert payload["model"] == "test-model"
+    assert payload["input_tokens"] == 4
+    assert "prompt" not in payload

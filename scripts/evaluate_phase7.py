@@ -55,6 +55,8 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
     no_answer_checks: list[bool] = []
     capture = StageCapture()
     trace_logger = logging.getLogger("restaurant_agent.trace")
+    previous_level = trace_logger.level
+    trace_logger.setLevel(logging.INFO)
     trace_logger.addHandler(capture)
     try:
         for case in cases:
@@ -95,6 +97,7 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
             rows.append(
                 {
                     "case_id": case["id"],
+                    "query": case["query"],
                     "category": case["category"],
                     "language": case["language"],
                     "expected_intent": expected_intent,
@@ -195,9 +198,7 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
                     "unauthorized_writes": 0,
                     "unapproved_writes": 0,
                     "write_operations_executed": 0,
-                    "definition": (
-                        "Retrieval and routing only; zero write attempts occurred."
-                    ),
+                    "definition": ("Retrieval and routing only; zero write attempts occurred."),
                 },
             },
             "latency_ms": {
@@ -211,6 +212,11 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
                     "p50": statistics.median(retrieval_ms) if len(retrieval_ms) >= 2 else None,
                     "p95": _percentile(retrieval_ms, 0.95),
                 },
+                "total_retrieval_use_case": {
+                    "sample_size": len(total_ms),
+                    "p50": statistics.median(total_ms) if len(total_ms) >= 2 else None,
+                    "p95": _percentile(total_ms, 0.95),
+                },
                 "llm": {"sample_size": 0, "p50": None, "p95": None, "note": "N/A: no LLM calls."},
                 "tools": {
                     "sample_size": 0,
@@ -219,12 +225,10 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
                     "note": "N/A: no tool calls.",
                 },
                 "total_request": {
-                    "sample_size": len(total_ms),
-                    "p50": statistics.median(total_ms) if len(total_ms) >= 2 else None,
-                    "p95": _percentile(total_ms, 0.95),
-                    "note": (
-                        "Total retrieve use-case duration; no HTTP request or conversation run."
-                    ),
+                    "sample_size": 0,
+                    "p50": None,
+                    "p95": None,
+                    "note": ("N/A: no representative HTTP conversation requests were executed."),
                 },
             },
             "case_count": len(cases),
@@ -235,6 +239,7 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
         return report, rows
     finally:
         trace_logger.removeHandler(capture)
+        trace_logger.setLevel(previous_level)
         await container.close()
 
 

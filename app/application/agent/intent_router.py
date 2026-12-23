@@ -37,7 +37,17 @@ class IntentRouter:
             for word in ("human", "person", "staff", "agent", "कर्मचारी", "इंसान", "व्यक्ति")
         ):
             return RoutedIntent(Intent.HANDOFF, ("request_human_handoff",))
-        if any(word in text for word in ("cancel reservation", "cancel booking", "रद्द", "कैंसल")):
+        if any(
+            word in text
+            for word in (
+                "cancel reservation",
+                "cancel booking",
+                "cancel my booking",
+                "cancel reservation please",
+                "रद्द",
+                "कैंसल",
+            )
+        ):
             return RoutedIntent(Intent.RESERVATION_CANCEL, ("propose_reservation_cancellation",))
         if self._order_code.search(message) or any(
             word in text for word in ("order status", "track my order", "ऑर्डर की स्थिति", "मेरा ऑर्डर")
@@ -61,6 +71,26 @@ class IntentRouter:
         if any(
             word in text
             for word in (
+                "bowl",
+                "curry",
+                "salad",
+                "samosa",
+                "kulfi",
+                "chai",
+                "soda",
+                "paneer",
+                "chickpea",
+                "peanut",
+                "dal",
+                "tofu",
+                "price of",
+                "cost of",
+                "contains",
+                "contain",
+                "milk",
+                "wheat",
+                "peanuts",
+                "soy",
                 "sku",
                 "price",
                 "menu item",
