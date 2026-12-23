@@ -26,7 +26,19 @@ export function StaffHandoffsPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { void load("open"); }, []);
+  useEffect(() => {
+    let active = true;
+    void getHandoffs("open").then(async (result) => {
+      if (active) setItems(result.items);
+      const response = await fetch("/api/staff/session", { cache: "no-store" });
+      if (active && response.ok) setRole((await response.json() as { role: StaffRole }).role);
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof StaffApiError ? cause.message : "The handoff queue could not be loaded.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   async function act(item: StaffHandoff, action: "assign" | "resolve") {
     setBusyId(item.id);

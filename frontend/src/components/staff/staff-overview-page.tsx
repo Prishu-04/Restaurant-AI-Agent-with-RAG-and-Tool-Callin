@@ -18,7 +18,17 @@ export function StaffOverviewPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    let active = true;
+    void getStaffOverview().then((result) => {
+      if (active) setOverview(result);
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof StaffApiError ? cause.message : "The staff overview could not be loaded.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const metrics = overview ? [
     ["Open handoffs", overview.handoffs_open], ["In progress", overview.handoffs_in_progress],

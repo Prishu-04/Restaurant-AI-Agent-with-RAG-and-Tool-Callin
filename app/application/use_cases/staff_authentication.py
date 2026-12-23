@@ -45,6 +45,7 @@ class StaffAuthentication:
                     user.id if user else None,
                     "denied",
                     {"reason": "invalid_credentials"},
+                    actor_staff_id=user.id if user else None,
                 )
                 await uow.commit()
                 return None
@@ -63,6 +64,7 @@ class StaffAuthentication:
                 user.id,
                 "allowed",
                 {"role": user.role.value},
+                actor_staff_id=user.id,
             )
             await uow.commit()
             return StaffLogin(
@@ -110,5 +112,6 @@ class StaffAuthentication:
                     session.staff_id,
                     "allowed",
                     {},
+                    actor_staff_id=session.staff_id,
                 )
                 await uow.commit()

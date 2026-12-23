@@ -27,6 +27,8 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         try:
             response = await call_next(request)
             response.headers["X-Request-ID"] = request_id
+            if request.url.path.startswith("/api/v1/staff"):
+                response.headers["Cache-Control"] = "no-store"
             logger.info(
                 "request_completed",
                 extra={"total_latency_ms": round((time.perf_counter() - started) * 1000, 3)},

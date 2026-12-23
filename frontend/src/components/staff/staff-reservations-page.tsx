@@ -21,7 +21,17 @@ export function StaffReservationsPage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(""); }, []);
+  useEffect(() => {
+    let active = true;
+    void getReservations("").then((result) => {
+      if (active) setItems(result.items);
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof StaffApiError ? cause.message : "Reservations could not be loaded.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   return <section className="staff-page" aria-labelledby="staff-reservations-title">
     <Badge tone="olive">Authorized read-only view</Badge><h1 id="staff-reservations-title">Reservations</h1>

@@ -21,7 +21,7 @@ async function staffRequest<T>(path: string, init?: RequestInit): Promise<T> {
     throw new StaffApiError("The staff service could not be reached.", 503);
   }
   if (response.status === 401 && typeof window !== "undefined") {
-    window.location.assign("/staff/sign-in?expired=1");
+    window.dispatchEvent(new Event("staff-session-expired"));
   }
   if (!response.ok) {
     const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;

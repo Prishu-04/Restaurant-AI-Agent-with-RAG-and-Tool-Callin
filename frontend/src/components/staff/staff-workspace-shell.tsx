@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StaffRole } from "@/lib/staff-api";
 
 const links = [
@@ -16,6 +16,15 @@ export function StaffWorkspaceShell({ children, displayName, role }: { children:
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    const onExpired = () => {
+      router.replace("/staff/sign-in?expired=1");
+      router.refresh();
+    };
+    window.addEventListener("staff-session-expired", onExpired);
+    return () => window.removeEventListener("staff-session-expired", onExpired);
+  }, [router]);
 
   async function logout() {
     setLoggingOut(true);
