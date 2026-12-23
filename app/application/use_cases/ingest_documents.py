@@ -74,6 +74,7 @@ class IngestDocuments:
             relative = str(file_path.relative_to(root) if root.is_dir() else file_path.name)
             try:
                 digest = hashlib.sha256(file_path.read_bytes()).hexdigest()
+                hashes[relative] = digest
                 parsed = await self._parser.parse(file_path)
                 parsed = type(parsed)(
                     source_name=relative,
@@ -82,13 +83,17 @@ class IngestDocuments:
                     blocks=parsed.blocks,
                     metadata=parsed.metadata,
                 )
-                hashes[relative] = digest
                 chunks = self._chunker.chunk(parsed)
                 if not chunks:
                     raise ValueError("document has no ingestible text")
                 if dry_run:
                     documents += 1
                     chunks_written += len(chunks)
+                    continue
+                async with self._uow_factory() as uow:
+                    unchanged_version = await uow.knowledge.is_current_version(relative, digest)
+                if unchanged_version:
+                    unchanged += 1
                     continue
                 vectors = await self._embedder.embed([chunk.text for chunk in chunks])
                 if len(vectors) != len(chunks):

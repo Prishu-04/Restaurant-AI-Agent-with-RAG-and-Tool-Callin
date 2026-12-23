@@ -921,8 +921,6 @@ dependencies = [
     { name = "httpx" },
     { name = "pgvector" },
     { name = "pydantic-settings" },
-    { name = "pypdf" },
-    { name = "python-docx" },
     { name = "python-dotenv" },
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "streamlit" },
@@ -937,6 +935,8 @@ dev = [
     { name = "ruff" },
 ]
 rag = [
+    { name = "pypdf" },
+    { name = "python-docx" },
     { name = "sentence-transformers" },
     { name = "torch" },
 ]
@@ -950,10 +950,10 @@ requires-dist = [
     { name = "import-linter", marker = "extra == 'dev'", specifier = "==2.1" },
     { name = "pgvector", specifier = "==0.3.6" },
     { name = "pydantic-settings", specifier = "==2.7.0" },
-    { name = "pypdf", specifier = "==5.1.0" },
+    { name = "pypdf", marker = "extra == 'rag'", specifier = "==5.1.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = "==8.3.4" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = "==0.25.0" },
-    { name = "python-docx", specifier = "==1.1.2" },
+    { name = "python-docx", marker = "extra == 'rag'", specifier = "==1.1.2" },
     { name = "python-dotenv", specifier = "==1.0.1" },
     { name = "ruff", marker = "extra == 'dev'", specifier = "==0.8.4" },
     { name = "sentence-transformers", marker = "extra == 'rag'", specifier = "==3.3.1" },

@@ -23,6 +23,9 @@ class Embedder:
 class Knowledge:
     calls = 0
 
+    async def is_current_version(self, source_name, content_hash):
+        return self.calls > 0
+
     async def ingest_version(self, document, content_hash, embeddings, chunks):
         self.calls += 1
         return self.calls == 1, len(chunks) if self.calls == 1 else 0
@@ -79,6 +82,7 @@ async def test_ingestion_reports_dry_run_errors_skips_and_hashes(tmp_path: Path)
     assert report.skipped_files == ("unsupported.bin",)
     assert report.errors[0].path == "bad.txt"
     assert len(report.content_hashes["good.txt"]) == 64
+    assert len(report.content_hashes["bad.txt"]) == 64
     assert knowledge.calls == 0
 
 

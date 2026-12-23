@@ -7,6 +7,8 @@ from app.application.knowledge import KnowledgeChunk, ParsedDocument, RetrievedE
 
 
 class KnowledgeRepository(Protocol):
+    async def is_current_version(self, source_name: str, content_hash: str) -> bool: ...
+
     async def ingest_version(
         self,
         document: ParsedDocument,

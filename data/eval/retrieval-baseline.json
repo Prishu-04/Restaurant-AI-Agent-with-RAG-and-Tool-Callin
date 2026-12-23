@@ -1,0 +1,23 @@
+{
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "top_k": 5,
+  "minimum_score": 0.35,
+  "corpus": {"documents": 7, "chunks": 22, "repeat_unchanged_documents": 7, "repeat_new_chunks": 0},
+  "recall_at_k": 1.0,
+  "relevant_cases": 10,
+  "no_answer_cases": 1,
+  "no_answer_abstentions": 1,
+  "measured_cases": [
+    {"id": "menu-exact-id", "score": 0.7545341253, "chunk_id": "a58cd611-c0ff-5337-a0d8-fb92e32bb301"},
+    {"id": "menu-price", "score": 0.5329189579, "chunk_id": "a58cd611-c0ff-5337-a0d8-fb92e32bb301"},
+    {"id": "allergy-paraphrase", "score": 0.7083230192, "chunk_id": "52fa0f43-a919-51be-acee-82e487558cf3"},
+    {"id": "allergy-spelling-variant", "score": 0.5955787301, "chunk_id": "52fa0f43-a919-51be-acee-82e487558cf3"},
+    {"id": "opening-hours-paraphrase", "score": 0.5997120917, "chunk_id": "4a714da7-2f38-5e11-b8c0-f0720e5d4bb2"},
+    {"id": "delivery-policy", "score": 0.8083139658, "chunk_id": "d60853cd-4ff4-58cd-8cfd-533999a4b900"},
+    {"id": "reservation-policy", "score": 0.6021298529, "chunk_id": "8d8061d3-c3fa-5450-82bd-6953794a976d"},
+    {"id": "hindi-allergy", "score": 0.7292816422, "chunk_id": "52fa0f43-a919-51be-acee-82e487558cf3"},
+    {"id": "hindi-cross-language", "score": 0.7493593693, "chunk_id": "52fa0f43-a919-51be-acee-82e487558cf3"},
+    {"id": "malicious-content-is-evidence", "score": 0.6490020752, "chunk_id": "b903510c-3e1f-594a-a5b9-d764975e0347"}
+  ],
+  "no_answer_result": {"id": "no-answer", "sufficient": false, "evidence_count": 0}
+}

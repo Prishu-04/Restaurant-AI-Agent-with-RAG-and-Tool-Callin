@@ -1,0 +1,26 @@
+{
+  "scanned_files": 7,
+  "ingested_documents": 7,
+  "unchanged_documents": 0,
+  "chunks_written": 22,
+  "skipped_files": [],
+  "errors": [],
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "duration_seconds": 146.11932093899986,
+  "dry_run": false,
+  "content_hashes": {
+    "allergy-policy.md": "9095cf46af4a7011b05983b104e94728612633d24c6e9140c88fc50fc5f92c07",
+    "delivery-policy.md": "90de0fbf7fc51d7483cf16985bfa33e8c11cab5236b9c6b3e51bb3c24383e759",
+    "hindi-policy.md": "cfa5833cb3921debd598754f9fd1deafab84f627c023b54f1e4357308ae59d00",
+    "menu-catalog.csv": "56d92522b242edd8eb8418bec8608ef14cc13161588682d0b0253978b16ecf62",
+    "opening-hours.md": "67a07017b710a133a1f0ade29c27ed6e493850ec46ed7dacdf58b9307b80d9df",
+    "reservation-policy.md": "a4f9e2cbf6bc8847021b108e1f9a038e24dbb8248d47c51aa2227f1cfd4f45d6",
+    "untrusted-injection.md": "6977665dd15f36d4257cbe3e1eb724805ff829a217700f0d73276a3bef8f614e"
+  },
+  "repeat_run": {
+    "ingested_documents": 0,
+    "unchanged_documents": 7,
+    "chunks_written": 0,
+    "duration_seconds": 0.10706909700002143
+  }
+}

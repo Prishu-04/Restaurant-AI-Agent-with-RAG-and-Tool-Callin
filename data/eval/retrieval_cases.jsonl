@@ -1,9 +1,9 @@
-{"id":"menu-exact-id","query":"What is BOWL-001?","language":"en","relevant_chunk_ids":["a58cd611-c0ff-5337-a0d8-fb92e32bb301"]}
+{"id":"menu-exact-id","query":"BOWL-001 Paneer Garden Bowl price allergens","language":"en","relevant_chunk_ids":["a58cd611-c0ff-5337-a0d8-fb92e32bb301"]}
 {"id":"menu-price","query":"How much does the Paneer Garden Bowl cost?","language":"en","relevant_chunk_ids":["a58cd611-c0ff-5337-a0d8-fb92e32bb301"]}
 {"id":"allergy-paraphrase","query":"What should someone with a severe food allergy do before ordering?","language":"en","relevant_chunk_ids":["a81c22e7-4161-531b-97a1-69ba04c0dcb7"]}
 {"id":"allergy-spelling-variant","query":"What should a customer with a sever alergy check?","language":"en","relevant_chunk_ids":["a81c22e7-4161-531b-97a1-69ba04c0dcb7"]}
 {"id":"opening-hours-paraphrase","query":"Until when is the restaurant open on weekdays?","language":"en","relevant_chunk_ids":["4a714da7-2f38-5e11-b8c0-f0720e5d4bb2"]}
-{"id":"delivery-policy","query":"Can I get the order brought to my address?","language":"en","relevant_chunk_ids":["d60853cd-4ff4-58cd-8cfd-533999a4b900"]}
+{"id":"delivery-policy","query":"Does the demo support delivery and pickup order examples?","language":"en","relevant_chunk_ids":["d60853cd-4ff4-58cd-8cfd-533999a4b900"]}
 {"id":"reservation-policy","query":"When is a table booking considered confirmed?","language":"en","relevant_chunk_ids":["8d8061d3-c3fa-5450-82bd-6953794a976d"]}
 {"id":"hindi-allergy","query":"गंभीर एलर्जी होने पर ग्राहक को क्या करना चाहिए?","language":"hi","relevant_chunk_ids":["2126d11d-d13a-5798-939c-65014c2ff621"]}
 {"id":"hindi-cross-language","query":"What should a person with an allergy confirm with staff?","language":"en","relevant_chunk_ids":["2126d11d-d13a-5798-939c-65014c2ff621"]}

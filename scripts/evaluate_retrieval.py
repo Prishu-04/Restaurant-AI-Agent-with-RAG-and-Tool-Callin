@@ -11,7 +11,8 @@ from app.core.config import Settings
 
 
 async def evaluate(dataset: Path, top_k: int) -> dict:
-    container = build_container(Settings())
+    settings = Settings(retrieval_top_k=top_k)
+    container = build_container(settings)
     try:
         cases = [
             json.loads(line)
@@ -39,7 +40,7 @@ async def evaluate(dataset: Path, top_k: int) -> dict:
                 }
             )
         return {
-            "model_name": Settings().embedding_model,
+            "model_name": settings.embedding_model,
             "top_k": top_k,
             "recall_at_k": hit_count / relevant_count if relevant_count else 0.0,
             "relevant_cases": relevant_count,

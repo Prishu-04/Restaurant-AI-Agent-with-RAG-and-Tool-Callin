@@ -16,6 +16,16 @@ class SqlAlchemyKnowledgeRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
+    async def is_current_version(self, source_name: str, content_hash: str) -> bool:
+        current = await self._session.scalar(
+            select(KnowledgeDocumentORM.id).where(
+                KnowledgeDocumentORM.source_name == source_name,
+                KnowledgeDocumentORM.content_hash == content_hash,
+                KnowledgeDocumentORM.is_active.is_(True),
+            )
+        )
+        return current is not None
+
     async def ingest_version(
         self,
         document: ParsedDocument,
@@ -65,6 +75,7 @@ class SqlAlchemyKnowledgeRepository:
                 metadata_json=metadata,
             )
         )
+        await self._session.flush()
         for chunk, embedding in zip(chunks, embeddings, strict=True):
             self._session.add(
                 KnowledgeChunkORM(

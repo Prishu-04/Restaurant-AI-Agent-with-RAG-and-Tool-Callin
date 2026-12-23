@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 from docx import Document
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.adapters.outbound.documents.file_parser import FileDocumentParser, UnsupportedDocumentType
 
@@ -64,6 +66,31 @@ async def test_parser_rejects_unsupported_format_without_reading_it(tmp_path: Pa
     path.write_bytes(b"not text")
     with pytest.raises(UnsupportedDocumentType):
         await FileDocumentParser().parse(path)
+
+
+async def test_real_pdf_text_and_page_number_are_extracted(tmp_path: Path) -> None:
+    path = tmp_path / "policy.pdf"
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=612, height=792)
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+    )
+    content = DecodedStreamObject()
+    content.set_data(b"BT /F1 12 Tf 72 720 Td (PDF policy text) Tj ET")
+    page[NameObject("/Contents")] = content
+    with path.open("wb") as output:
+        writer.write(output)
+
+    parsed = await FileDocumentParser().parse(path)
+    assert parsed.blocks[0].text == "PDF policy text"
+    assert parsed.blocks[0].page_number == 1
 
 
 async def test_parser_records_malformed_json_as_parse_exception(tmp_path: Path) -> None:

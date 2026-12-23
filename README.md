@@ -415,8 +415,8 @@ Use synthetic fixtures and a seeded demo identity. Do not import actual restaura
 | `orders` | `id`, `order_code`, `customer_id`, `status`, `created_at`, `estimated_ready_at`, `fulfilment_type` | Synthetic order tracking. |
 | `order_items` | `id`, `order_id`, `menu_item_id`, `quantity`, `unit_price_minor` | Itemized mock orders. |
 | `reservations` | `id`, `reservation_code`, `customer_id`, `customer_alias`, `party_size`, `starts_at`, `status`, `created_at` | Synthetic table reservations. |
-| `knowledge_documents` | `id`, `source_name`, `document_type`, `language`, `content_hash`, `version`, `ingested_at` | Document provenance and re-ingestion tracking. |
-| `knowledge_chunks` | `id`, `document_id`, `chunk_index`, `content`, `embedding vector(384)`, `page_number`, `section`, `metadata` | RAG corpus with source metadata. |
+| `knowledge_documents` | `id`, `source_name`, `document_type`, `language`, `content_hash`, `version`, `is_active`, `ingested_at`, `metadata` | Immutable document-version provenance; only the active version is searchable. |
+| `knowledge_chunks` | `id`, `document_id`, `chunk_index`, `content`, `embedding vector(384)`, `page_number`, `section`, `metadata` | Version-linked evidence chunks and source metadata. |
 | `chat_sessions` | `id`, `demo_customer_id`, `created_at`, `last_seen_at`, `language` | Conversation/session boundary. |
 | `chat_messages` | `id`, `session_id`, `role`, `content`, `created_at`, `metadata` | Minimal chat history. Avoid storing unnecessary personal data. |
 | `pending_actions` | `id`, `session_id`, `customer_id`, `action_type`, `payload`, `status`, `expires_at`, `idempotency_key`, `created_at`, `executed_at` | Staged write proposals. |
@@ -734,7 +734,7 @@ restaurant-ai-agent/
 - Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/) for local development
 - Docker Desktop (or Docker Engine with the Compose plugin) for the container stack
 
-Phase 3 adds local multilingual embeddings for offline knowledge ingestion and online retrieval. The `rag` extra installs Sentence Transformers with CPU-only PyTorch; no hosted LLM key is needed.
+Phase 3 adds local multilingual embeddings for offline knowledge ingestion and online retrieval. The `rag` extra installs the PDF/DOCX parsers and Sentence Transformers with CPU-only PyTorch; no hosted LLM key is needed.
 
 ### Quick start (Phases 1–3)
 
@@ -748,7 +748,7 @@ docker compose up --build -d
 # 3. Apply schema migrations and load stable synthetic data.
 docker compose exec api alembic upgrade head
 docker compose exec api python -m app.adapters.inbound.cli.commands seed
-docker compose exec api python -m app.adapters.inbound.cli.commands ingest --path data/knowledge --report data/eval/ingestion-report.json
+docker compose exec api python -m app.adapters.inbound.cli.commands ingest --path data/knowledge --report /tmp/ingestion-report.json
 
 # 4. Inspect the landing page and health endpoints.
 # UI:       http://localhost:8501

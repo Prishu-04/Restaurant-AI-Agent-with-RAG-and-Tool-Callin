@@ -15,6 +15,7 @@ COPY app ./app
 COPY ui ./ui
 COPY migrations ./migrations
 COPY data ./data
+COPY scripts ./scripts
 COPY alembic.ini ./alembic.ini
 RUN uv sync --locked --no-dev --extra rag
 RUN mkdir -p /srv/app/.cache && chown app:app /srv/app/.cache
