@@ -6,8 +6,8 @@ test("public navigation has working destinations and accurate menu state", async
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "About" })).toBeVisible();
   await page.getByRole("link", { name: "Menu", exact: true }).first().click();
   await expect(page).toHaveURL(/\/menu$/);
-  await expect(page.getByRole("heading", { name: /menu information is not available/i })).toBeVisible();
-  await expect(page.getByText(/not displaying illustrative dishes/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Menu information" })).toBeVisible();
+  await expect(page.getByText(/synthetic demo catalogue/i)).toBeVisible();
   await page.getByRole("link", { name: "Privacy" }).last().click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { name: /what this demonstration does with data/i })).toBeVisible();

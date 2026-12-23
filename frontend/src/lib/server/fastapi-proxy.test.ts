@@ -77,7 +77,7 @@ describe("same-origin FastAPI proxy", () => {
     vi.stubEnv("BACKEND_API_BASE_URL", "http://fastapi.test");
     vi.stubEnv("DEMO_API_TOKEN", "");
     vi.stubEnv("DEMO_SESSION_ID", "");
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({
       categories: [], items: [], total: 0, request_id: "menu-request",
     }), { status: 200, headers: { "content-type": "application/json" } }));
     globalThis.fetch = fetchMock as typeof fetch;
@@ -93,7 +93,7 @@ describe("same-origin FastAPI proxy", () => {
 
   it("forwards reservation confirmation only to the owned action endpoint", async () => {
     configure();
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({
       status: "confirmed", reservation_id: "reservation-1", reservation_code: "RSV-DEMO", request_id: "confirm-request",
     }), { status: 200, headers: { "content-type": "application/json" } }));
     globalThis.fetch = fetchMock as typeof fetch;
