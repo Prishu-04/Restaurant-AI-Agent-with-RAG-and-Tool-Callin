@@ -179,6 +179,14 @@ async def reservations(
     )
 
 
+@router.get("/reservations/{reservation_id}", response_model=StaffReservationResponse)
+async def reservation(
+    reservation_id: UUID, request: Request, principal: StaffAuth
+) -> StaffReservationResponse:
+    row = await request.app.state.container.staff_workspace.reservation(principal, reservation_id)
+    return StaffReservationResponse(**asdict(row))
+
+
 @router.get("/activity", response_model=StaffActivityResponse)
 async def activity(
     request: Request,

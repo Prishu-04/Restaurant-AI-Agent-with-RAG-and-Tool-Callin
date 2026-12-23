@@ -166,3 +166,8 @@ export function handoffPath(id: string, action?: "assign" | "resolve") {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return null;
   return `${paths.handoffs}/${id}${action ? `/${action}` : ""}`;
 }
+
+export function reservationPath(id: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return null;
+  return `${paths.reservations}/${id}`;
+}

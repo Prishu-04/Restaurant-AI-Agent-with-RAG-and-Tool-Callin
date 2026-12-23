@@ -45,4 +45,7 @@ export async function getReservations(query: string) {
   if (query.trim()) params.set("query", query.trim());
   return staffRequest<{ items: StaffReservation[]; request_id: string }>(`/api/staff/reservations${params.size ? `?${params}` : ""}`);
 }
+export async function getReservation(id: string) {
+  return staffRequest<StaffReservation>(`/api/staff/reservations/${encodeURIComponent(id)}`);
+}
 export const getStaffActivity = () => staffRequest<{ items: StaffActivity[]; request_id: string }>("/api/staff/activity");

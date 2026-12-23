@@ -294,6 +294,7 @@ h1, h2 { font-family: var(--font-display-family); font-weight: 500; letter-spaci
 .staff-detail-list dt { color: var(--color-muted); font-size: .78rem; }
 .staff-detail-list dd { margin: 0; color: var(--color-espresso); font-size: .85rem; overflow-wrap: anywhere; }
 .staff-actions { display: flex; gap: .6rem; margin-top: 1rem; }
+.staff-detail-confirmation { border-left: 2px solid var(--color-olive); padding-left: .65rem; color: var(--color-cocoa); font-size: .8rem; }
 .staff-search { display: grid; grid-template-columns: minmax(0, 24rem) auto; align-items: end; gap: .6rem; margin: 1rem 0; }
 .staff-search label { grid-column: 1 / -1; }
 .staff-search input { min-width: 0; }

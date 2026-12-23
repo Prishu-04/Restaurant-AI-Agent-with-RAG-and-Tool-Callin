@@ -63,6 +63,9 @@ class EmptyWorkspaceUow(MemoryUow):
     async def get_handoff(self, ticket_id, for_update=False):
         return None
 
+    async def get_reservation(self, reservation_id):
+        return None
+
 
 class EmptyWorkspaceFactory:
     def __call__(self):
@@ -153,3 +156,12 @@ async def test_missing_handoff_reference_is_not_accessible_to_operator():
         await workspace.handoff(principal, uuid4())
     with pytest.raises(ResourceNotFound):
         await workspace.assign_handoff(principal, uuid4(), uuid4())
+
+
+async def test_missing_reservation_reference_is_not_accessible_to_viewer():
+    workspace = StaffWorkspace(EmptyWorkspaceFactory())
+    principal = StaffPrincipal(
+        uuid4(), "viewer", "Viewer", StaffRole.VIEWER, datetime.now(UTC)
+    )
+    with pytest.raises(ResourceNotFound):
+        await workspace.reservation(principal, uuid4())

@@ -96,6 +96,16 @@ class StaffWorkspace:
         async with self._factory() as uow:
             return tuple(await uow.staff.list_reservations(query, min(max(limit, 1), 200)))
 
+    async def reservation(
+        self, principal: StaffPrincipal, reservation_id: UUID
+    ) -> StaffReservationView:
+        StaffPermissions.require(principal.role, "reservations.read")
+        async with self._factory() as uow:
+            reservation = await uow.staff.get_reservation(reservation_id)
+        if reservation is None:
+            raise ResourceNotFound("Reservation was not found.")
+        return reservation
+
     async def activity(self, principal: StaffPrincipal, limit: int = 100) -> tuple[AuditEvent, ...]:
         StaffPermissions.require(principal.role, "activity.read")
         async with self._factory() as uow:

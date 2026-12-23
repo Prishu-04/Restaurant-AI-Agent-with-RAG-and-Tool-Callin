@@ -488,6 +488,14 @@ class SqlAlchemyStaffRepository(RepositoryBase):
             for row in rows
         ]
 
+    async def get_reservation(self, reservation_id: UUID) -> StaffReservationView | None:
+        row = await self._session.get(ReservationORM, reservation_id)
+        if row is None:
+            return None
+        return StaffReservationView(
+            row.id, row.reservation_code, row.party_size, row.starts_at, row.status
+        )
+
     async def overview(self) -> dict[str, int]:
         async def count(model, state: str) -> int:
             value = await self._session.scalar(
