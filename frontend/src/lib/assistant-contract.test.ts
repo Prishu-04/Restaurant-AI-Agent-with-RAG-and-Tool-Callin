@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseChatResponse, parseCitations, parseHistoryResponse } from "./assistant-contract";
+import { AssistantApiError, assistantRequest, parseChatResponse, parseCitations, parseHistoryResponse } from "./assistant-contract";
 
 const citation = {
   chunk_id: "00000000-0000-0000-0000-000000000010",
@@ -60,5 +60,27 @@ describe("FastAPI assistant DTO mapping", () => {
 
   it("rejects a chat response with an unsupported language", () => {
     expect(() => parseChatResponse({ message: "Hi", language: "fr", request_id: "x" })).toThrow(/language/);
+  });
+
+  it("maps offline transport and API rate-limit failures into typed errors", async () => {
+    const originalFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async () => { throw new TypeError("offline"); };
+      await expect(assistantRequest("history")).rejects.toMatchObject<Partial<AssistantApiError>>({
+        status: 503,
+        code: "backend_unavailable",
+      });
+
+      globalThis.fetch = async () => new Response(JSON.stringify({
+        error: { code: "rate_limited", message: "Slow down." }, request_id: "request-4",
+      }), { status: 429, headers: { "content-type": "application/json" } });
+      await expect(assistantRequest("history")).rejects.toMatchObject<Partial<AssistantApiError>>({
+        status: 429,
+        code: "rate_limited",
+        requestId: "request-4",
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

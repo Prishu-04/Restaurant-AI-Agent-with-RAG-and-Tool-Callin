@@ -52,11 +52,28 @@ test("timeout leaves the draft intact, prevents blind duplicate send, and allows
   const input = page.getByRole("textbox", { name: "Your message" });
   await input.fill("Could the demo explain its limits?");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("alert")).toContainText("took too long");
+  await expect(page.locator(".chat-error[role='alert']").last()).toContainText("took too long");
   await expect(input).toHaveValue("Could the demo explain its limits?");
   await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
   await page.getByRole("button", { name: "Reload history" }).last().click();
   await expect.poll(() => historyCalls).toBe(2);
   await page.getByRole("button", { name: "Clear message" }).click();
   await expect(input).toHaveValue("");
+});
+
+test("offline history shows recovery instead of a fabricated conversation", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/assistant/history", async (route) => {
+    attempts += 1;
+    if (attempts === 1) {
+      await route.abort("failed");
+      return;
+    }
+    await route.fulfill({ json: historyResponse });
+  });
+  await page.goto("/assistant");
+  await expect(page.locator(".chat-error[role='alert']").first()).toContainText("Conversation unavailable");
+  await expect(page.getByText("Start with a demo question")).toHaveCount(0);
+  await page.getByRole("button", { name: "Try loading again" }).click();
+  await expect(page.getByText("Start with a demo question")).toBeVisible();
 });

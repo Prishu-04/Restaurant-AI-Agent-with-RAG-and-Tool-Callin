@@ -51,6 +51,32 @@ async function readBoundedBody(request: Request): Promise<Uint8Array | null> {
   return body;
 }
 
+async function readBoundedResponse(response: Response): Promise<Uint8Array | null> {
+  const declaredLength = Number(response.headers.get("content-length") ?? 0);
+  if (declaredLength > MAX_RESPONSE_BYTES) return null;
+  if (!response.body) return new Uint8Array();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 export async function proxyToFastAPI(request: Request, endpoint: "chat" | "history") {
   const config = settings();
   if (!config) {
@@ -89,8 +115,8 @@ export async function proxyToFastAPI(request: Request, endpoint: "chat" | "histo
       redirect: "error",
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
-    const responseBody = new Uint8Array(await upstream.arrayBuffer());
-    if (responseBody.byteLength > MAX_RESPONSE_BYTES) {
+    const responseBody = await readBoundedResponse(upstream);
+    if (!responseBody) {
       return errorResponse(502, "upstream_response_too_large", "The assistant response was too large.");
     }
     const headers = new Headers({ "cache-control": "no-store" });
