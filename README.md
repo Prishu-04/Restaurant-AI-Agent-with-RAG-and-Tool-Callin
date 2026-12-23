@@ -741,13 +741,15 @@ The `rag` extra installs the PDF/DOCX parsers and Sentence Transformers with CPU
 # 1. Create private local configuration and replace the placeholder values.
 cp .env.example .env
 
-# 2. Start API, Streamlit UI, and PostgreSQL/pgvector.
-docker compose up --build -d
+# 2. Build, start PostgreSQL/pgvector, and initialize a fresh persistent database once.
+docker compose build
+docker compose up -d db
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m app.adapters.inbound.cli.commands seed
+docker compose run --rm api python -m app.adapters.inbound.cli.commands ingest --path data/knowledge
 
-# 3. Apply schema migrations and load stable synthetic data.
-docker compose exec api alembic upgrade head
-docker compose exec api python -m app.adapters.inbound.cli.commands seed
-docker compose exec api python -m app.adapters.inbound.cli.commands ingest --path data/knowledge --report /tmp/ingestion-report.json
+# 3. Start the API and Streamlit UI.
+docker compose up -d api ui
 
 # 4. Inspect the conversation UI, API docs, and health endpoints.
 # UI:       http://localhost:8501
@@ -773,7 +775,7 @@ For a dry run, use `uv run python -m app.adapters.inbound.cli.commands ingest --
 
 ### Make targets
 
-`make up`, `make down`, `make logs`, `make migrate`, `make seed`, `make test`, `make lint`, and `make smoke` wrap the matching local commands. On Windows, use Docker Compose and `uv` commands directly if GNU Make is unavailable.
+`make init-data` runs the one-time migration/seed/ingest path, `make up` starts the app containers, and `make down`, `make logs`, `make migrate`, `make seed`, `make ingest`, `make test`, `make lint`, `make smoke`, and `make deployment-smoke` wrap the matching local commands. On Windows, use Docker Compose and `uv` commands directly if GNU Make is unavailable. Deployment details and the hosted smoke command are in [`docs/deployment.md`](docs/deployment.md).
 
 ### Example demo scenarios
 
@@ -878,7 +880,7 @@ Store reports as timestamped JSON/CSV under `reports/`. Make it clear that local
 Docker Compose runs three services:
 
 - `db`: PostgreSQL image with pgvector enabled; persistent named volume and health check.
-- `api`: FastAPI application; waits for database health; runs migrations explicitly; exposes port 8000.
+- `api`: FastAPI application; waits for database health; migrations run through an explicit one-off container; exposes port 8000 on local loopback.
 - `ui`: Streamlit application; calls the API using an internal Compose URL; exposes port 8501.
 
 Use non-root users in application images, small pinned base images, `.dockerignore`, health checks, restart policies, and separate development/production settings. Never bake `.env` or model credentials into an image.
