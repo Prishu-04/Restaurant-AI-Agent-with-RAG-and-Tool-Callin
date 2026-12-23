@@ -122,6 +122,30 @@ h1, h2 { font-family: var(--font-display-family); font-weight: 500; letter-spaci
 .menu-page > h1 { max-width: 15ch; }
 .menu-unavailable-card { margin-top: 2.5rem; }
 .menu-unavailable-card ul { display: grid; gap: .55rem; margin: 1.25rem 0 0; padding-left: 1.25rem; }
+.menu-filters { display: grid; grid-template-columns: minmax(12rem, 1.5fr) minmax(10rem, 1fr) auto auto; align-items: end; gap: .6rem; margin: 2rem 0 .75rem; }
+.menu-filters label { grid-row: 1; color: var(--color-espresso); font-size: .8rem; font-weight: 650; }
+.menu-filters input, .menu-filters select { grid-row: 2; min-height: 2.75rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-paper); color: var(--color-espresso); padding: .6rem .75rem; }
+.menu-filters > button { grid-row: 2; }
+.menu-demo-note { color: var(--color-muted); font-size: .76rem; }
+.menu-results { min-height: 12rem; padding-top: 1rem; color: var(--color-muted); }
+.menu-item-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.menu-item-skeleton i { height: 12rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: linear-gradient(100deg, var(--color-parchment) 25%, #faf5ee 45%, var(--color-parchment) 65%); background-size: 220% 100%; animation: skeleton-shimmer 1.5s ease-in-out infinite; }
+.menu-error { border: 1px solid #dfb8a8; border-radius: var(--radius-control); background: #fbf1eb; padding: 1rem; color: var(--color-espresso); }
+.menu-error p { color: var(--color-cocoa); }
+.menu-result-count { color: var(--color-muted); font-size: .8rem; }
+.menu-item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.menu-item-card h2 { margin: 1rem 0 .4rem; font-size: 1.75rem; }
+.menu-item-topline { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.availability { border-radius: 999px; padding: .25rem .55rem; font-size: .7rem; font-weight: 700; }
+.availability.available { background: #eef0e9; color: #394330; }
+.availability.unavailable { background: #f8e9e2; color: #713722; }
+.menu-item-description { min-height: 3rem; color: var(--color-cocoa); line-height: 1.6; }
+.menu-item-price { margin: 1rem 0; color: var(--color-espresso); font-size: 1.35rem; font-weight: 700; }
+.menu-item-facts { display: grid; gap: .6rem; border-top: 1px solid var(--color-border); margin: 1rem 0 0; padding-top: .8rem; }
+.menu-item-facts > div { display: grid; grid-template-columns: 8rem 1fr; gap: .5rem; }
+.menu-item-facts dt { color: var(--color-muted); font-size: .78rem; }
+.menu-item-facts dd { margin: 0; color: var(--color-espresso); font-size: .8rem; overflow-wrap: anywhere; }
+.menu-empty { margin-top: 1rem; }
 .skeleton-pill, .skeleton-heading, .menu-skeleton-card span { display: block; border-radius: .5rem; background: linear-gradient(100deg, var(--color-parchment) 25%, #faf5ee 45%, var(--color-parchment) 65%); background-size: 220% 100%; animation: skeleton-shimmer 1.5s ease-in-out infinite; }
 .skeleton-pill { width: 10rem; height: 1.7rem; }
 .skeleton-heading { width: min(100%, 38rem); height: clamp(3.5rem, 7vw, 6rem); margin: 1.5rem 0; color: transparent; }
@@ -217,6 +241,15 @@ h1, h2 { font-family: var(--font-display-family); font-weight: 500; letter-spaci
   .reservation-callout { align-items: start; flex-direction: column; margin-inline: 1rem; padding: 2rem 1.25rem; }
   .image-attribution { padding-inline: 1rem; }
   .content-page { padding-inline: 1rem; }
+  .menu-filters { grid-template-columns: 1fr 1fr; }
+  .menu-filters label:nth-of-type(2) { grid-column: 2; }
+  .menu-filters input { grid-column: 1; }
+  .menu-filters select { grid-column: 2; }
+  .menu-filters > button { grid-row: 3; }
+  .menu-filters > button:first-of-type { grid-column: 1; }
+  .menu-filters > button:last-of-type { grid-column: 2; }
+  .menu-item-grid, .menu-item-skeleton { grid-template-columns: 1fr; }
+  .menu-item-facts > div { grid-template-columns: 7rem 1fr; }
   .assistant-page { padding-inline: .75rem; }
   .assistant-intro h1 { font-size: clamp(2.8rem, 13vw, 4.25rem); }
   .chat-panel-heading { align-items: start; padding-inline: .85rem; }
