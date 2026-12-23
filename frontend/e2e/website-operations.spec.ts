@@ -137,6 +137,41 @@ test("expired confirmation refreshes status and never reports a reservation succ
   await expect(page.locator(".operation-outcome")).not.toContainText("confirmed the reservation");
 });
 
+test("reservation cancellation is proposed and confirmed as a separate backend action", async ({ page }) => {
+  const cancellationAction = {
+    id: proposalId,
+    action: "cancel_reservation",
+    status: "proposed",
+    expires_at: proposedAction.expires_at,
+    reservation: null,
+    reservation_code: "RSV-DEMO-2",
+  };
+  await page.route("**/api/reservations/lookup", (route) => route.fulfill({ json: {
+    status: "ok",
+    data: { reservation_code: "RSV-DEMO-2", party_size: 3, starts_at: "2027-01-02T19:00:00+05:30", status: "confirmed" },
+  } }));
+  await page.route("**/api/reservations/cancellation-proposals", (route) => route.fulfill({ json: {
+    status: "ok",
+    data: { id: proposalId, action_type: "cancel_reservation", status: "proposed", expires_at: proposedAction.expires_at },
+  } }));
+  await page.route(`**/api/reservations/actions/${proposalId}`, (route) => route.fulfill({ json: { action: cancellationAction, request_id: "action-request" } }));
+  await page.route(`**/api/reservations/actions/${proposalId}/confirm`, (route) => route.fulfill({ status: 200, json: {
+    status: "cancelled", reservation_id: "reservation-2", reservation_code: "RSV-DEMO-2", request_id: "confirm-request",
+  } }));
+
+  await page.goto("/reservations");
+  await page.getByRole("button", { name: "Request cancellation" }).click();
+  await expect(page.getByRole("button", { name: "Request cancellation" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Reservation code").fill("RSV-DEMO-2");
+  await page.getByRole("button", { name: "Find reservation" }).click();
+  await expect(page.getByRole("heading", { name: "Reservation RSV-DEMO-2" })).toBeVisible();
+  await page.getByRole("button", { name: "Request cancellation proposal" }).click();
+  await expect(page.getByRole("heading", { name: "Review this cancellation proposal" })).toBeVisible();
+  await expect(page.getByText("RSV-DEMO-2").last()).toBeVisible();
+  await page.getByRole("button", { name: "Confirm this exact proposal" }).click();
+  await expect(page.locator(".operation-outcome")).toContainText("Backend confirmed the cancellation (RSV-DEMO-2)");
+});
+
 test("handoff displays only the persisted reference and status returned by FastAPI", async ({ page }) => {
   await page.route("**/api/assistant/history", (route) => route.fulfill({ json: { request_id: "history-request", messages: [] } }));
   let handoffBody: unknown;
