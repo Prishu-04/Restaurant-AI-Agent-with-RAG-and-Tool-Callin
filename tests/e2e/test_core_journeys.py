@@ -344,6 +344,7 @@ def test_cors_uses_configured_allow_list():
             headers={
                 "Origin": "https://demo.example",
                 "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type,x-demo-session-id",
             },
         )
         blocked = client.options(
@@ -354,6 +355,7 @@ def test_cors_uses_configured_allow_list():
             },
         )
     assert allowed.headers.get("access-control-allow-origin") == "https://demo.example"
+    assert "x-demo-session-id" in allowed.headers.get("access-control-allow-headers", "").lower()
     assert "access-control-allow-origin" not in blocked.headers
 
 

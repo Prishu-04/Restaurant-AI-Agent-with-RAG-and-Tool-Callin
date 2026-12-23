@@ -55,14 +55,18 @@ st.warning(
     "Food allergy information is not medical advice."
 )
 
-api_base_url = os.getenv("API_BASE_URL", "http://localhost:8000")
-token = os.getenv("DEMO_API_TOKEN", "")
+api_base_url = str(
+    st.secrets.get("API_BASE_URL", os.getenv("API_BASE_URL", "http://localhost:8000"))
+)
+token = str(st.secrets.get("DEMO_API_TOKEN", os.getenv("DEMO_API_TOKEN", "")))
 if not token:
     st.error("Demo access is not configured. Set DEMO_API_TOKEN for the UI service.")
     st.stop()
 
 if "demo_session_id" not in st.session_state:
-    st.session_state.demo_session_id = os.getenv("DEMO_SESSION_ID", "")
+    st.session_state.demo_session_id = str(
+        st.secrets.get("DEMO_SESSION_ID", os.getenv("DEMO_SESSION_ID", ""))
+    )
 
 with st.sidebar:
     st.header("Demo access")

@@ -49,7 +49,12 @@ def create_app(
         allow_origins=resolved_settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Demo-Session-ID",
+            "X-Request-ID",
+        ],
         expose_headers=["X-Request-ID"],
     )
     application.include_router(health_router)

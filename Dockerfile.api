@@ -1,4 +1,4 @@
-FROM python:3.12.8-slim-bookworm
+FROM python:3.12.8-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /uvx /bin/
 
@@ -7,7 +7,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 WORKDIR /srv/app
-RUN groupadd --system app && useradd --system --gid app --home-dir /srv/app app
 
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --extra rag --no-install-project
@@ -15,12 +14,24 @@ COPY app ./app
 COPY ui ./ui
 COPY migrations ./migrations
 COPY data ./data
-COPY scripts ./scripts
 COPY alembic.ini ./alembic.ini
 RUN uv sync --locked --no-dev --extra rag
-RUN mkdir -p /srv/app/.cache && chown app:app /srv/app/.cache
+
+FROM python:3.12.8-slim-bookworm AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/srv/app \
+    PORT=8000
+WORKDIR /srv/app
+RUN groupadd --system app && useradd --system --gid app --home-dir /srv/app app \
+    && mkdir -p /srv/app/.cache && chown -R app:app /srv/app
+COPY --from=builder --chown=app:app /srv/app/.venv /srv/app/.venv
+COPY --from=builder --chown=app:app /srv/app/app /srv/app/app
+COPY --from=builder --chown=app:app /srv/app/migrations /srv/app/migrations
+COPY --from=builder --chown=app:app /srv/app/data /srv/app/data
+COPY --from=builder --chown=app:app /srv/app/alembic.ini /srv/app/alembic.ini
 
 USER app
 ENV PATH="/srv/app/.venv/bin:$PATH"
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

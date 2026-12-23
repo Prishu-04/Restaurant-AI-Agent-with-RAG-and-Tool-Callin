@@ -24,6 +24,7 @@ services:
       dockerfile: Dockerfile.api
     environment:
       APP_ENV: ${APP_ENV:-development}
+      PORT: 8000
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       TIMEZONE: ${TIMEZONE:-Asia/Kolkata}
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://app:replace-with-local-db-password@db:5432/restaurant_ai}
@@ -56,7 +57,7 @@ services:
       retries: 5
       start_period: 10s
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${API_HOST_PORT:-8000}:8000"
     networks:
       - backend
     restart: unless-stopped
@@ -67,11 +68,12 @@ services:
       dockerfile: Dockerfile.ui
     environment:
       API_BASE_URL: http://api:8000
+      PORT: 8501
       DEMO_API_TOKEN: ${DEMO_API_TOKEN:?Set DEMO_API_TOKEN in .env}
       DEMO_SESSION_ID: ${DEMO_SESSION_ID:-50000000-0000-4000-8000-000000000001}
     depends_on:
       api:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
       interval: 10s
@@ -79,7 +81,7 @@ services:
       retries: 5
       start_period: 15s
     ports:
-      - "8501:8501"
+      - "127.0.0.1:${UI_HOST_PORT:-8501}:8501"
     networks:
       - frontend
       - backend

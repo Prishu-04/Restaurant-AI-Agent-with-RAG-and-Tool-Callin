@@ -7,11 +7,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       APP_ENV: test
       DATABASE_URL: postgresql+asyncpg://app:app_password@localhost:5432/restaurant_ai
       TEST_DATABASE_URL: postgresql+asyncpg://app:app_password@localhost:5432/restaurant_ai
       DEMO_API_TOKEN: synthetic-ci-token-that-is-long-enough-123456
+      POSTGRES_PASSWORD: app_password
     services:
       postgres:
         image: pgvector/pgvector:0.8.1-pg16
@@ -53,3 +57,4 @@ jobs:
       - run: make evaluate
       - run: docker build -f Dockerfile.api -t restaurant-ai-api .
       - run: docker build -f Dockerfile.ui -t restaurant-ai-ui .
+      - run: docker compose config --quiet

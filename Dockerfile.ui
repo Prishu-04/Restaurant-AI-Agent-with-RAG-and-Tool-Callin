@@ -1,4 +1,4 @@
-FROM python:3.12.8-slim-bookworm
+FROM python:3.12.8-slim-bookworm AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /uvx /bin/
 
@@ -7,7 +7,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 WORKDIR /srv/ui
-RUN groupadd --system app && useradd --system --gid app --home-dir /srv/ui app
 
 COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --locked --no-dev --no-install-project
@@ -15,7 +14,19 @@ COPY app ./app
 COPY ui ./ui
 RUN uv sync --locked --no-dev
 
+FROM python:3.12.8-slim-bookworm AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/srv/ui \
+    PORT=8501
+WORKDIR /srv/ui
+RUN groupadd --system app && useradd --system --gid app --home-dir /srv/ui app \
+    && chown -R app:app /srv/ui
+COPY --from=builder --chown=app:app /srv/ui/.venv /srv/ui/.venv
+COPY --from=builder --chown=app:app /srv/ui/app /srv/ui/app
+COPY --from=builder --chown=app:app /srv/ui/ui /srv/ui/ui
+
 USER app
 ENV PATH="/srv/ui/.venv/bin:$PATH"
 EXPOSE 8501
-CMD ["streamlit", "run", "ui/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+CMD ["sh", "-c", "exec streamlit run ui/streamlit_app.py --server.address=0.0.0.0 --server.port=${PORT:-8501}"]
