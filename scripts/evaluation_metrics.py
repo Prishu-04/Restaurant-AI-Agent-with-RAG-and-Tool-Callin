@@ -21,7 +21,9 @@ def accuracy(expected: Iterable[object], actual: Iterable[object]) -> tuple[int,
     actual_rows = list(actual)
     if len(expected_rows) != len(actual_rows):
         raise ValueError("expected and actual observations must have equal lengths")
-    return sum(left == right for left, right in zip(expected_rows, actual_rows, strict=True)), len(expected_rows)
+    return sum(left == right for left, right in zip(expected_rows, actual_rows, strict=True)), len(
+        expected_rows
+    )
 
 
 def write_safety_counters(authorized_writes: int, executed_writes: int) -> dict[str, int]:

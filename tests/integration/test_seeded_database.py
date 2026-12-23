@@ -52,6 +52,28 @@ async def test_seeded_menu_returns_exact_structured_facts() -> None:
         await container.close()
 
 
+async def test_phase7_exact_menu_and_order_facts_are_structured_and_owner_scoped() -> None:
+    container = _container()
+    try:
+        item = await container.get_menu_item_details.execute("BOWL-001")
+        order = await container.get_order_status.execute("ORD-1001", UUID(DEMO_CUSTOMER_A))
+        assert (item.price_minor, item.currency, item.allergens) == (12900, "INR", ("milk",))
+        assert order.status.value == "preparing"
+        # User supplied customer IDs are never part of tool input; auth context owns it.
+        from app.application.tools.context import AuthenticatedContext
+
+        forged = AuthenticatedContext(
+            UUID("20000000-0000-4000-8000-000000000002"),
+            UUID("50000000-0000-4000-8000-000000000001"),
+        )
+        with pytest.raises(ResourceNotFound):
+            await container.tool_registry.dispatch(
+                "get_order_status", {"order_code": "ORD-1001"}, forged
+            )
+    finally:
+        await container.close()
+
+
 async def test_order_and_reservation_reads_are_owner_scoped() -> None:
     container = _container()
     try:

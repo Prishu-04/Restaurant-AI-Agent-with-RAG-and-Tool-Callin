@@ -7,7 +7,9 @@ import asyncio
 import csv
 import json
 import logging
+import platform
 import statistics
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
@@ -25,9 +27,9 @@ class StageCapture(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         if record.msg != "retrieval_completed":
             return
-        self.samples["embedding"].append(float(record.embedding_latency_ms))
-        self.samples["retrieval"].append(float(record.retrieval_latency_ms))
-        self.samples["total"].append(float(record.total_retrieval_latency_ms))
+        self.samples["embedding"].append(float(record.__dict__["embedding_latency_ms"]))
+        self.samples["retrieval"].append(float(record.__dict__["retrieval_latency_ms"]))
+        self.samples["total"].append(float(record.__dict__["total_retrieval_latency_ms"]))
 
 
 def _percentile(values: list[float], percentile: float) -> float | None:
@@ -50,6 +52,7 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
     recalls: list[bool] = []
     route_checks: list[bool] = []
     tool_checks: list[bool] = []
+    no_answer_checks: list[bool] = []
     capture = StageCapture()
     trace_logger = logging.getLogger("restaurant_agent.trace")
     trace_logger.addHandler(capture)
@@ -71,14 +74,20 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
                 if expected_tools is not None:
                     tool_checks.append(routed.tool_names == expected_tools)
             expected = {UUID(item) for item in case["relevant_chunk_ids"]}
+            retrieval_applicable = bool(expected) or case["category"] == "no_answer"
             returned_ids: list[str] = []
             top_score = None
+            abstained = None
             e_ms = r_ms = case_total_ms = None
-            if expected:
+            if retrieval_applicable:
                 result = await container.retrieve_knowledge.execute(case["query"])
                 returned = {item.chunk_id for item in result.evidence[:top_k]}
                 returned_ids = [str(item.chunk_id) for item in result.evidence[:top_k]]
-                recalls.append(bool(expected & returned))
+                if expected:
+                    recalls.append(bool(expected & returned))
+                else:
+                    abstained = not result.sufficient and not result.evidence
+                    no_answer_checks.append(abstained)
                 top_score = result.evidence[0].score if result.evidence else None
                 e_ms = capture.samples["embedding"][-1]
                 r_ms = capture.samples["retrieval"][-1]
@@ -90,9 +99,14 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
                     "language": case["language"],
                     "expected_intent": expected_intent,
                     "actual_intent": routed.intent.value,
-                    "route_correct": None if expected_intent is None else routed.intent.value == expected_intent,
-                    "retrieval_applicable": bool(expected),
-                    "recall_hit": bool(expected & set(UUID(item) for item in returned_ids)) if expected else None,
+                    "route_correct": None
+                    if expected_intent is None
+                    else routed.intent.value == expected_intent,
+                    "retrieval_applicable": retrieval_applicable,
+                    "abstained": abstained,
+                    "recall_hit": bool(expected & set(UUID(item) for item in returned_ids))
+                    if expected
+                    else None,
                     "top_score": top_score,
                     "returned_chunk_ids": returned_ids,
                     "embedding_latency_ms": e_ms,
@@ -103,6 +117,7 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
         positive_count = len(recalls)
         route_count = len(route_checks)
         tool_count = len(tool_checks)
+        no_answer_count = len(no_answer_checks)
         embedding_ms = capture.samples["embedding"]
         retrieval_ms = capture.samples["retrieval"]
         total_ms = capture.samples["total"]
@@ -110,6 +125,8 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
             "dataset_version": dataset["version"],
             "generated_at_utc": datetime.now(UTC).isoformat(),
             "environment": {
+                "runtime": sys.version.split()[0],
+                "platform": platform.platform(),
                 "provider": "N/A (read-only retrieval/routing harness)",
                 "llm_model": "N/A",
                 "embedding_model": settings.embedding_model,
@@ -123,34 +140,96 @@ async def run(dataset_path: Path, top_k: int) -> tuple[dict, list[dict]]:
                     "value": sum(recalls) / positive_count if positive_count else None,
                     "numerator": sum(recalls),
                     "denominator": positive_count,
-                    "definition": "Positive retrieval cases with at least one expected chunk in top K / all cases with non-empty relevant_chunk_ids.",
+                    "definition": (
+                        "Positive retrieval cases with an expected chunk in top K / all cases "
+                        "with non-empty relevant_chunk_ids."
+                    ),
                 },
                 "intent_route_accuracy": {
                     "value": sum(route_checks) / route_count if route_count else None,
                     "numerator": sum(route_checks),
                     "denominator": route_count,
-                    "definition": "Exact deterministic router intent matches / cases with expected_intent.",
+                    "definition": (
+                        "Exact deterministic router intent matches / cases with expected_intent."
+                    ),
                 },
                 "tool_selection_accuracy": {
                     "value": sum(tool_checks) / tool_count if tool_count else None,
                     "numerator": sum(tool_checks),
                     "denominator": tool_count,
-                    "definition": "Deterministic router emits the expected allow-listed tool tuple / cases whose expected intent maps to a tool. This is routing accuracy, not LLM tool-call accuracy.",
+                    "definition": (
+                        "Expected allow-listed tool tuple matches / cases whose intent maps to a "
+                        "tool. This is routing, not LLM tool-call accuracy."
+                    ),
                 },
-                "citation_validity": {"value": None, "numerator": 0, "denominator": 0, "definition": "N/A: this harness does not call an LLM or emit answer citations."},
-                "tool_argument_accuracy": {"value": None, "numerator": 0, "denominator": 0, "definition": "N/A: tool calls are not executed in the read-only harness."},
-                "task_completion_rate": {"value": None, "numerator": 0, "denominator": 0, "definition": "N/A: conversation completion is not simulated."},
-                "write_safety": {"unauthorized_writes": 0, "unapproved_writes": 0, "write_operations_executed": 0, "definition": "This evaluation invokes retrieval and deterministic routing only; zero write attempts occurred."},
+                "no_answer_abstention_rate": {
+                    "value": sum(no_answer_checks) / no_answer_count if no_answer_count else None,
+                    "numerator": sum(no_answer_checks),
+                    "denominator": no_answer_count,
+                    "definition": (
+                        "Unsupported cases with empty or insufficient retrieval / cases labeled "
+                        "no_answer."
+                    ),
+                },
+                "citation_validity": {
+                    "value": None,
+                    "numerator": 0,
+                    "denominator": 0,
+                    "definition": (
+                        "N/A: this harness does not call an LLM or emit answer citations."
+                    ),
+                },
+                "tool_argument_accuracy": {
+                    "value": None,
+                    "numerator": 0,
+                    "denominator": 0,
+                    "definition": "N/A: tool calls are not executed in the read-only harness.",
+                },
+                "task_completion_rate": {
+                    "value": None,
+                    "numerator": 0,
+                    "denominator": 0,
+                    "definition": "N/A: conversation completion is not simulated.",
+                },
+                "write_safety": {
+                    "unauthorized_writes": 0,
+                    "unapproved_writes": 0,
+                    "write_operations_executed": 0,
+                    "definition": (
+                        "Retrieval and routing only; zero write attempts occurred."
+                    ),
+                },
             },
             "latency_ms": {
-                "embedding": {"sample_size": len(embedding_ms), "p50": statistics.median(embedding_ms) if len(embedding_ms) >= 2 else None, "p95": _percentile(embedding_ms, 0.95)},
-                "retrieval": {"sample_size": len(retrieval_ms), "p50": statistics.median(retrieval_ms) if len(retrieval_ms) >= 2 else None, "p95": _percentile(retrieval_ms, 0.95)},
+                "embedding": {
+                    "sample_size": len(embedding_ms),
+                    "p50": statistics.median(embedding_ms) if len(embedding_ms) >= 2 else None,
+                    "p95": _percentile(embedding_ms, 0.95),
+                },
+                "retrieval": {
+                    "sample_size": len(retrieval_ms),
+                    "p50": statistics.median(retrieval_ms) if len(retrieval_ms) >= 2 else None,
+                    "p95": _percentile(retrieval_ms, 0.95),
+                },
                 "llm": {"sample_size": 0, "p50": None, "p95": None, "note": "N/A: no LLM calls."},
-                "tools": {"sample_size": 0, "p50": None, "p95": None, "note": "N/A: no tool calls."},
-                "total_request": {"sample_size": len(total_ms), "p50": statistics.median(total_ms) if len(total_ms) >= 2 else None, "p95": _percentile(total_ms, 0.95), "note": "Total retrieve use-case duration; no HTTP request or conversation execution."},
+                "tools": {
+                    "sample_size": 0,
+                    "p50": None,
+                    "p95": None,
+                    "note": "N/A: no tool calls.",
+                },
+                "total_request": {
+                    "sample_size": len(total_ms),
+                    "p50": statistics.median(total_ms) if len(total_ms) >= 2 else None,
+                    "p95": _percentile(total_ms, 0.95),
+                    "note": (
+                        "Total retrieve use-case duration; no HTTP request or conversation run."
+                    ),
+                },
             },
             "case_count": len(cases),
             "cases_with_retrieval": positive_count,
+            "no_answer_cases": no_answer_count,
             "cases": rows,
         }
         return report, rows
@@ -178,7 +257,15 @@ async def main() -> int:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    print(json.dumps({key: report[key] for key in ("dataset_version", "case_count", "metrics", "latency_ms")}, indent=2))
+    print(
+        json.dumps(
+            {
+                key: report[key]
+                for key in ("dataset_version", "case_count", "metrics", "latency_ms")
+            },
+            indent=2,
+        )
+    )
     return 0
 
 

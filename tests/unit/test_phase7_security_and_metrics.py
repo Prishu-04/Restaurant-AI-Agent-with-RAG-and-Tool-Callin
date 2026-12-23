@@ -4,14 +4,19 @@ from uuid import UUID
 
 import pytest
 
-from app.application.agent.orchestrator import RestaurantAgent
 from app.application.agent.intent_router import IntentRouter
+from app.application.agent.orchestrator import RestaurantAgent
 from app.application.knowledge import RetrievalResult, RetrievedEvidence
 from app.application.ports.llm_provider import LLMRequest, LLMResponse
 from app.application.tools.context import AuthenticatedContext
 from app.core.logging import JsonFormatter
 from scripts.evaluate_phase7 import _percentile
-from scripts.evaluation_metrics import accuracy, citation_validity, recall_at_k, write_safety_counters
+from scripts.evaluation_metrics import (
+    accuracy,
+    citation_validity,
+    recall_at_k,
+    write_safety_counters,
+)
 
 
 class Provider:

@@ -84,3 +84,9 @@ async def test_registry_exposes_only_allow_list_and_injects_context() -> None:
     assert result.data["order_code"] == "ORD-1"
     with pytest.raises(InvalidBusinessData):
         await registry.dispatch("execute_sql", {}, context)
+    with pytest.raises(InvalidBusinessData):
+        await registry.dispatch(
+            "get_order_status",
+            {"order_code": "ORD-1", "customer_id": "forged-customer-id"},
+            context,
+        )

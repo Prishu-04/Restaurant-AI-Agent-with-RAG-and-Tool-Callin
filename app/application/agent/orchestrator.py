@@ -160,7 +160,9 @@ class RestaurantAgent:
                     logger.info(
                         "llm_completed",
                         extra={
-                            "llm_latency_ms": round((time.perf_counter() - provider_started) * 1000, 3),
+                            "llm_latency_ms": round(
+                                (time.perf_counter() - provider_started) * 1000, 3
+                            ),
                             "provider": response.provider,
                             "model": response.model,
                             "input_tokens": response.input_tokens,
@@ -175,7 +177,8 @@ class RestaurantAgent:
                             )
                             return AgentResponse(
                                 "insufficient_evidence",
-                                "I cannot provide that information. Please contact restaurant staff.",
+                                "I cannot provide that information. "
+                                "Please contact restaurant staff.",
                                 routed.intent.value,
                             )
                         if (
@@ -230,10 +233,12 @@ class RestaurantAgent:
                             }
                         )
                     elif routed.intent is Intent.AVAILABILITY and reservation_details:
+                        starts_at_utc = reservation_details.starts_at_utc
+                        assert starts_at_utc is not None
                         args.update(
                             {
                                 "party_size": reservation_details.party_size,
-                                "starts_at": reservation_details.starts_at_utc.isoformat(),
+                                "starts_at": starts_at_utc.isoformat(),
                             }
                         )
                     elif routed.intent is Intent.RESERVATION_CANCEL:
@@ -245,16 +250,18 @@ class RestaurantAgent:
                         "tool_completed",
                         extra={
                             "tool": call.name,
-                            "tool_latency_ms": round((time.perf_counter() - tool_started) * 1000, 3),
+                            "tool_latency_ms": round(
+                                (time.perf_counter() - tool_started) * 1000, 3
+                            ),
                             "tool_status": result.status,
                         },
                     )
                     if call.name.startswith("propose_reservation"):
                         pending_action = dict(result.data)
                         if routed.intent is Intent.RESERVATION_CREATE and reservation_details:
-                            local_time = self._time_resolver.local_time_text(
-                                reservation_details.starts_at_utc
-                            )
+                            starts_at_utc = reservation_details.starts_at_utc
+                            assert starts_at_utc is not None
+                            local_time = self._time_resolver.local_time_text(starts_at_utc)
                             pending_action.update(
                                 {
                                     "requested_local_date": reservation_details.local_date,
