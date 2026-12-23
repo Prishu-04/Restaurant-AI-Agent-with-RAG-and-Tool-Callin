@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,8 +113,7 @@ export function AssistantChat() {
   const [blockedDraft, setBlockedDraft] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const transcriptRef = useRef<HTMLOListElement>(null);
-  const canSend = draft.trim().length > 0 && draft.length <= 4000 && !sending && draft !== blockedDraft;
-  const orderedTurns = useMemo(() => turns, [turns]);
+  const canSend = draft.trim().length > 0 && draft.length <= 4000 && !sending && draft.trim() !== blockedDraft;
 
   const loadHistory = useCallback(async () => {
     setLoadingHistory(true);
@@ -181,7 +180,7 @@ export function AssistantChat() {
           <p>These prompts refer to information included in the project’s synthetic demo content.</p>
           <div className="suggestion-list">{suggestions.map((question) => <button type="button" key={question} onClick={() => { setDraft(question); void sendMessage(question); }} disabled={sending}>{question}</button>)}</div>
         </li>}
-        {orderedTurns.map((turn) => <li key={turn.id}><MessageBubble turn={turn} /></li>)}
+        {turns.map((turn) => <li key={turn.id}><MessageBubble turn={turn} /></li>)}
         {sending && <li className="typing-indicator" role="status"><span aria-hidden="true"><i /><i /><i /></span>Waiting for the FastAPI response…</li>}
       </ol>
       {sendError && <div className="chat-error" role="alert">
