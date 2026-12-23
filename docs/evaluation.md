@@ -8,7 +8,7 @@ Run `make evaluate` after applying migrations, seeding the synthetic database, a
 |---|---|
 | Dataset version | `phase7-v1` |
 | Dataset cases | 60 |
-| Run timestamp (UTC) | `2026-12-23T16:31:42Z` |
+| Run timestamp (UTC) | `2026-12-23T16:36:34Z` |
 | Provider / model | N/A for this retrieval and deterministic-routing harness |
 | Embedding model | Read from the JSON report |
 | Token usage / cost | N/A; no LLM is called; embedding provider usage is not exposed |
@@ -22,12 +22,12 @@ Measured results from the latest generated JSON report:
 | Intent route accuracy | 76.67% | 46 / 60 cases |
 | Deterministic tool routing accuracy | 96.43% | 27 / 28 tool-routed cases |
 | No-answer retrieval abstention | 100% | 6 / 6 no-answer cases |
-| Embedding latency p50 / p95 | 24.595 / 38.758 ms | 43 samples |
-| Vector retrieval latency p50 / p95 | 11.670 / 14.638 ms | 43 samples |
-| Retrieval use-case total p50 / p95 | 36.471 / 52.082 ms | 43 samples |
+| Embedding latency p50 / p95 | 24.342 / 37.483 ms | 43 samples |
+| Vector retrieval latency p50 / p95 | 11.959 / 16.849 ms | 43 samples |
+| Retrieval use-case total p50 / p95 | 36.428 / 53.016 ms | 43 samples |
 | LLM, tool execution, HTTP total | N/A | 0 samples; not run by the harness |
 
-Report artifact: `reports/evaluation-phase7-v1-20261223T163142Z.json` and matching CSV. Reports contain synthetic case IDs, query text, retrieval chunk IDs/scores, and timings; no secrets or customer records.
+Report artifact: `reports/evaluation-phase7-v1-20261223T163634Z.json` and matching CSV. Reports contain synthetic case IDs, query text, retrieval chunk IDs/scores, and timings; no secrets or customer records.
 
 ## Metrics and denominators
 
