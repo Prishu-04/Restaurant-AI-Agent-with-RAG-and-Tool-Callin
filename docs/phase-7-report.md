@@ -12,7 +12,7 @@
 
 ## Measured evaluation
 
-Latest report: `reports/evaluation-phase7-v1-20261223T163634Z.json` (CSV with same stem). Dataset version `phase7-v1`, 60 cases, Top K = 5, embedding model `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, Windows 11, Python 3.12.8, warm local model cache.
+Latest final-review report: `reports/evaluation-phase7-v1-20261223T173403Z.json` (CSV with same stem). Dataset version `phase7-v1`, 60 cases, Top K = 5, embedding model `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, Windows 11 (`10.0.26300-SP0`), Python 3.12.8, warm local model cache; CPU/RAM/GPU details were not captured.
 
 | Metric | Result | Sample |
 |---|---:|---:|
@@ -20,9 +20,9 @@ Latest report: `reports/evaluation-phase7-v1-20261223T163634Z.json` (CSV with sa
 | Intent route accuracy | 76.67% | 46/60 |
 | Deterministic tool routing | 96.43% | 27/28 tool-routed cases |
 | No-answer retrieval abstention | 100% | 6/6 |
-| Embedding p50 / p95 | 24.342 / 37.483 ms | 43 |
-| Retrieval p50 / p95 | 11.959 / 16.849 ms | 43 |
-| Retrieval use-case p50 / p95 | 36.428 / 53.016 ms | 43 |
+| Embedding p50 / p95 | 33.728 / 52.186 ms | 43 |
+| Retrieval p50 / p95 | 11.730 / 14.120 ms | 43 |
+| Retrieval use-case p50 / p95 | 46.023 / 65.659 ms | 43 |
 | LLM, tool execution, full HTTP request | N/A | 0 observations in offline evaluation |
 
 Citation validity, model tool argument accuracy, task completion, tokens, and cost are N/A in this harness. It runs retrieval and the deterministic intent router; it does not make LLM calls. Security tests cover citation validation and no-write outcomes separately. Evaluation write counters are zero because it performs no write operations.
@@ -31,7 +31,7 @@ The score is not hidden behind threshold changes: retrieval missed 6/37 positive
 
 ## Verification
 
-- Full suite with PostgreSQL/pgvector available: **87 passed**, one upstream Starlette deprecation warning.
+- Full suite with PostgreSQL/pgvector available: **87 passed**, one upstream Starlette deprecation warning. Final Phase 9 rerun: 87 passed in 24.66 seconds.
 - Security, ownership, write-safety, stale-capacity, replay, and concurrency integration subset: **8 passed**.
 - Ruff check/format, lock consistency, import-linter contracts: passed.
 - Mypy passed for the six changed Phase 7 modules using `--follow-imports=skip --ignore-missing-imports`. Whole-app mypy currently reports 38 pre-existing issues in unrelated modules; the Phase 7 gate is intentionally scoped and does not claim whole-app typing compliance.

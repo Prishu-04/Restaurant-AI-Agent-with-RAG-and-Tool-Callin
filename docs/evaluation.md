@@ -8,11 +8,11 @@ Run `make evaluate` after applying migrations, seeding the synthetic database, a
 |---|---|
 | Dataset version | `phase7-v1` |
 | Dataset cases | 60 |
-| Run timestamp (UTC) | `2026-12-23T16:36:34Z` |
+| Run timestamp (UTC) | `2026-12-23T17:34:03Z` |
 | Provider / model | N/A for this retrieval and deterministic-routing harness |
 | Embedding model | Read from the JSON report |
 | Token usage / cost | N/A; no LLM is called; embedding provider usage is not exposed |
-| Hardware / runtime | Windows 11, Python 3.12.8; warm local model cache; CPU details not captured |
+| Hardware / runtime | Windows 11 (`10.0.26300-SP0`), Python 3.12.8; host run against the isolated PostgreSQL 16/pgvector Compose database; embedding cache warmed by initialization; CPU/RAM/GPU details not captured |
 
 Measured results from the latest generated JSON report:
 
@@ -22,12 +22,12 @@ Measured results from the latest generated JSON report:
 | Intent route accuracy | 76.67% | 46 / 60 cases |
 | Deterministic tool routing accuracy | 96.43% | 27 / 28 tool-routed cases |
 | No-answer retrieval abstention | 100% | 6 / 6 no-answer cases |
-| Embedding latency p50 / p95 | 24.342 / 37.483 ms | 43 samples |
-| Vector retrieval latency p50 / p95 | 11.959 / 16.849 ms | 43 samples |
-| Retrieval use-case total p50 / p95 | 36.428 / 53.016 ms | 43 samples |
+| Embedding latency p50 / p95 | 33.728 / 52.186 ms | 43 samples |
+| Vector retrieval latency p50 / p95 | 11.730 / 14.120 ms | 43 samples |
+| Retrieval use-case total p50 / p95 | 46.023 / 65.659 ms | 43 samples |
 | LLM, tool execution, HTTP total | N/A | 0 samples; not run by the harness |
 
-Report artifact: `reports/evaluation-phase7-v1-20261223T163634Z.json` and matching CSV. Reports contain synthetic case IDs, query text, retrieval chunk IDs/scores, and timings; no secrets or customer records.
+Report artifact generated during this final review: `reports/evaluation-phase7-v1-20261223T173403Z.json` and matching CSV (local `reports/` is git-ignored). The exact measured values and context are preserved in this tracked summary. Reports contain synthetic case IDs, query text, retrieval chunk IDs/scores, and timings; no secrets or customer records.
 
 ## Metrics and denominators
 
