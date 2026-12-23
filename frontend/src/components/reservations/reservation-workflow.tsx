@@ -23,14 +23,18 @@ type ProposalRetry =
   | { kind: "cancel"; reservationCode: string; key: string };
 
 function localDateTimeWithOffset(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new Error("Choose a valid date and time.");
-  const offset = -date.getTimezoneOffset();
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!parts) throw new Error("Choose a valid date and time.");
+  const [, year, month, day, hour, minute] = parts;
+  const localDate = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
+  if (localDate.getFullYear() !== Number(year) || localDate.getMonth() !== Number(month) - 1 || localDate.getDate() !== Number(day)) {
+    throw new Error("Choose a valid date and time.");
+  }
+  const offset = -localDate.getTimezoneOffset();
   const sign = offset >= 0 ? "+" : "-";
   const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
   const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
-  const local = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-  return `${local}${sign}${hours}:${minutes}`;
+  return `${value}:00${sign}${hours}:${minutes}`;
 }
 
 function explainError(error: unknown) {

@@ -67,6 +67,10 @@ test("reservation stays proposed until explicit rejection reaches the backend", 
   await page.route(`**/api/reservations/actions/${proposalId}/reject`, (route) => { rejectionCalls += 1; return route.fulfill({ status: 204, body: "" }); });
 
   await page.goto("/reservations");
+  await page.getByRole("button", { name: "Request cancellation" }).click();
+  await expect(page.getByRole("button", { name: "Request cancellation" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "New reservation" }).click();
+  await expect(page.getByRole("button", { name: "New reservation" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Date and time").fill("2027-01-01T19:00");
   await expect(page.getByLabel("Date and time")).toHaveValue("2027-01-01T19:00");
   await page.getByRole("button", { name: "Check availability" }).click();
@@ -91,6 +95,10 @@ test("reservation confirmation reports success only after the confirm response",
   await page.route(`**/api/reservations/actions/${proposalId}/confirm`, (route) => { confirmationCalls += 1; return route.fulfill({ status: 200, json: { status: "confirmed", reservation_id: "reservation-1", reservation_code: "RSV-DEMO-1", request_id: "confirm-request" } }); });
 
   await page.goto("/reservations");
+  await page.getByRole("button", { name: "Request cancellation" }).click();
+  await expect(page.getByRole("button", { name: "Request cancellation" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "New reservation" }).click();
+  await expect(page.getByRole("button", { name: "New reservation" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Date and time").fill("2027-01-01T19:00");
   await expect(page.getByLabel("Date and time")).toHaveValue("2027-01-01T19:00");
   await page.getByRole("button", { name: "Check availability" }).click();
@@ -110,6 +118,10 @@ test("expired confirmation refreshes status and never reports a reservation succ
   await page.route(`**/api/reservations/actions/${proposalId}/confirm`, (route) => route.fulfill({ status: 410, contentType: "application/json", body: JSON.stringify({ error: { code: "proposal_expired", message: "The proposal can no longer be confirmed." }, request_id: "confirm-request" }) }));
 
   await page.goto("/reservations");
+  await page.getByRole("button", { name: "Request cancellation" }).click();
+  await expect(page.getByRole("button", { name: "Request cancellation" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "New reservation" }).click();
+  await expect(page.getByRole("button", { name: "New reservation" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Date and time").fill("2027-01-01T19:00");
   await expect(page.getByLabel("Date and time")).toHaveValue("2027-01-01T19:00");
   await page.getByRole("button", { name: "Check availability" }).click();
