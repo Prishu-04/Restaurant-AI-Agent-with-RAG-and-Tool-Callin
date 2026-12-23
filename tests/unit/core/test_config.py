@@ -17,6 +17,14 @@ def test_settings_accept_demo_token_as_a_secret() -> None:
     assert token not in repr(settings)
 
 
+def test_settings_bind_demo_token_to_the_seeded_synthetic_session_by_default() -> None:
+    settings = Settings(
+        _env_file=None,
+        demo_api_token="synthetic-test-token-for-phase-one-1234",
+    )
+    assert str(settings.demo_session_id) == "50000000-0000-4000-8000-000000000001"
+
+
 def test_settings_reject_non_contract_embedding_dimensions() -> None:
     with pytest.raises(ValidationError):
         Settings(

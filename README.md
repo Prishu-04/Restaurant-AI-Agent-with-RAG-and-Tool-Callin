@@ -767,7 +767,7 @@ uv run python scripts/smoke_test.py
 docker compose down
 ```
 
-Use `docker compose down -v` only when you explicitly want to delete the local database volume. The seeded Demo Guest A session ID is `50000000-0000-4000-8000-000000000001`. Every API request also requires the configured bearer token; the API validates the session against persisted ownership. Seed and ingest are repeatable; ingestion reports content hashes and retains superseded document versions for provenance.
+Use `docker compose down -v` only when you explicitly want to delete the local database volume. The seeded Demo Guest A session ID is `50000000-0000-4000-8000-000000000001`. `DEMO_SESSION_ID` binds the configured bearer token to that one demo session, and the API still validates it against persisted ownership. Seed and ingest are repeatable; ingestion reports content hashes and retains superseded document versions for provenance.
 
 For a dry run, use `uv run python -m app.adapters.inbound.cli.commands ingest --dry-run --path data/knowledge`. Run the retrieval baseline after migration, seed, and ingestion with `uv run python scripts/evaluate_retrieval.py --report data/eval/retrieval-baseline.json`.
 

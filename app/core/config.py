@@ -40,7 +40,7 @@ class Settings(BaseSettings):
 
     action_ttl_minutes: int = Field(default=10, gt=0, le=1440)
     demo_api_token: SecretStr
-    demo_session_id: UUID | None = None
+    demo_session_id: UUID | None = UUID("50000000-0000-4000-8000-000000000001")
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:8501"])
     rate_limit_per_minute: int = Field(default=30, gt=0)
     otel_exporter_otlp_endpoint: str | None = None

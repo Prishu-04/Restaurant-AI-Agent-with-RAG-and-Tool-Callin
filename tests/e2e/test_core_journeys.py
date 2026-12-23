@@ -189,7 +189,7 @@ def build_test_client():
         return None
 
     container.close = close
-    settings = Settings(_env_file=None, demo_api_token=TOKEN)
+    settings = Settings(_env_file=None, demo_api_token=TOKEN, demo_session_id=None)
     client = TestClient(create_app(settings, container))
     return client, actions
 
@@ -278,6 +278,22 @@ def test_api_errors_are_structured_and_authentication_is_required():
         schema = client.get("/openapi.json").json()
         assert "/api/v1/chat" in schema["paths"]
         assert "/api/v1/actions/{action_id}/confirm" in schema["paths"]
+
+
+def test_demo_token_is_bound_to_configured_session():
+    async def close():
+        return None
+
+    settings = Settings(
+        _env_file=None,
+        demo_api_token=TOKEN,
+        demo_session_id=SESSION_A,
+    )
+    container = SimpleNamespace(authenticate_demo_session=FakeAuth(), close=close)
+    with TestClient(create_app(settings, container)) as client:
+        denied = client.get("/api/v1/sessions/history", headers=headers(SESSION_B))
+    assert denied.status_code == 401
+    assert denied.json()["error"]["code"] == "unauthorized"
 
 
 def test_request_size_limit_returns_consistent_413():

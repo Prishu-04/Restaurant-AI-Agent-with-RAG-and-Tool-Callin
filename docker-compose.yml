@@ -68,6 +68,7 @@ services:
     environment:
       API_BASE_URL: http://api:8000
       DEMO_API_TOKEN: ${DEMO_API_TOKEN:?Set DEMO_API_TOKEN in .env}
+      DEMO_SESSION_ID: ${DEMO_SESSION_ID:-50000000-0000-4000-8000-000000000001}
     depends_on:
       api:
         condition: service_healthy

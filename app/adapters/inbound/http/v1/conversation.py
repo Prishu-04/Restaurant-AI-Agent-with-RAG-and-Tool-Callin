@@ -193,7 +193,10 @@ async def reject_action(action_id: UUID, request: Request, context: Authenticate
     except InvalidBusinessData as error:
         raise HTTPException(
             status_code=409,
-            detail={"code": "action_conflict", "message": "The proposal can no longer be rejected."},
+            detail={
+                "code": "action_conflict",
+                "message": "The proposal can no longer be rejected.",
+            },
         ) from error
 
 

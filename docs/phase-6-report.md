@@ -7,7 +7,7 @@
 - Added strict boundary request/response schemas. Chat responses expose only assistant text, language, citation metadata, request ID, a safe action card, and/or handoff ticket state. Internal tool arguments and provider reasoning are not returned.
 - Added application use cases and persistence support for session-owned chat history, safe pending-action presentation, and handoff status.
 - Added structured safe errors for validation, authentication, missing/foreign-owned records, proposal conflicts/expiry, provider timeouts, and database failures.
-- Added configurable CORS, a request body byte limit, per-client in-process rate limit, and the configured demo bearer token. No token is hardcoded.
+- Added configurable CORS, a request body byte limit, per-client in-process rate limit, and the configured demo bearer token bound to a configured synthetic session. No token is hardcoded.
 - Replaced the disabled Streamlit landing page with a client of `/api/v1`; it shows chat history, citations, order/reservation interaction, exact pending-action details, deliberate Confirm/Reject controls, and handoff status.
 - Documented a staff-only PostgreSQL CLI view for handoff tickets; no staff UI is included.
 
@@ -30,9 +30,10 @@ The deterministic HTTP end-to-end smoke test verified:
 7. Handoff submission returns a ticket reference; only its originating session can read status.
 8. Session history, liveness, and OpenAPI docs return successfully.
 9. Invalid auth, invalid input, oversized request, and rate limiting return structured safe errors.
+10. A valid demo token cannot switch to a different session when the server has a configured demo session ID.
 
 These are API-level smoke journeys using deterministic service doubles. The real PostgreSQL/pgvector integration tests remain the evidence source for transaction and persistence behavior and were not substituted by the doubles.
 
 ## Checks
 
-The Phase 6 API/UI/architecture subset passed: **12 passed**. Ruff passed for changed Phase 6 code. Full repository tests and import/format checks are recorded after the final verification run. Docker-backed database verification is environment-dependent.
+Final verification: **71 passed, 8 skipped** in the full local suite. Skips are PostgreSQL/pgvector integration tests. Ruff, format check, `uv lock --check`, and all three `lint-imports` contracts passed. Docker-backed database verification remains unrun in this environment.
