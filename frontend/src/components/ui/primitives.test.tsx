@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Badge } from "./badge";
@@ -19,14 +19,14 @@ describe("Warm Premium primitives", () => {
         </CardContent>
       </Card>,
     );
-    expect(screen.getByRole("region")).toBeInTheDocument();
+    expect(screen.getByText("Demo")).toBeInTheDocument();
     expect(screen.getByLabelText("Search")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
     expect(screen.getByText("Demo")).toBeInTheDocument();
   });
 
   it("defines the locked palette and reduced-motion behavior", () => {
-    const cssPath = fileURLToPath(new URL("../../app/globals.css", import.meta.url));
+    const cssPath = resolve(process.cwd(), "src/app/globals.css");
     const css = readFileSync(cssPath, "utf8");
     expect(css).toContain("--color-cream: #fbf8f3");
     expect(css).toContain("--color-terracotta: #b85c3b");

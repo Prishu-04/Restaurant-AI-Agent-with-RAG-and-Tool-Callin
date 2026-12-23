@@ -17,6 +17,7 @@ export default function HomePage() {
           </p>
           <Button type="button" size="large" disabled aria-describedby="journey-note">Customer journeys are not connected yet</Button>
           <p className="journey-note" id="journey-note">No live menu, booking or order service is represented here.</p>
+          <p className="demo-notice">{brand.notice}</p>
         </div>
         <Card className="foundation-card">
           <CardContent>
