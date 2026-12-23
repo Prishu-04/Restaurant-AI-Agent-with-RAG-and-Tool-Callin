@@ -8,6 +8,8 @@ import { brand } from "@/lib/brand";
 const links = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu" },
+  { href: "/orders", label: "Orders" },
+  { href: "/reservations", label: "Reservations" },
   { href: "/assistant", label: "Assistant" },
   { href: "/about", label: "About" },
 ];
@@ -75,9 +77,9 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
             <span className="brand-mark" aria-hidden="true">{brand.mark}</span>
             <div><strong>{brand.name}</strong><p>{brand.descriptor}</p></div>
           </div>
-          <p className="footer-notice">{brand.notice} Menu, reservation and restaurant operations are not available on this website.</p>
+          <p className="footer-notice">{brand.notice} Any displayed menu, order, reservation and handoff data comes from synthetic demo records.</p>
           <nav className="footer-links" aria-label="Footer navigation">
-            <Link href="/menu">Menu status</Link><Link href="/about">About this demo</Link><Link href="/privacy">Privacy</Link>
+            <Link href="/menu">Menu</Link><Link href="/orders">Orders</Link><Link href="/reservations">Reservations</Link><Link href="/about">About this demo</Link><Link href="/privacy">Privacy</Link>
           </nav>
           <p className="footer-copyright">Demonstration interface · Synthetic data only</p>
         </div>

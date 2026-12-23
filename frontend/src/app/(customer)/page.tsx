@@ -6,8 +6,8 @@ import { brand } from "@/lib/brand";
 
 const capabilities = [
   { number: "01", title: "Grounded answers", text: "The prototype can answer selected questions from supplied demo information and show its supporting sources." },
-  { number: "02", title: "Structured lookups", text: "The backend has typed demo tools for menu, order and reservation lookups. They are not connected to this public website." },
-  { number: "03", title: "Careful actions", text: "Reservation examples use a proposal and explicit confirmation flow in the demo UI. No booking is offered here." },
+  { number: "02", title: "Structured lookups", text: "Menu, order and reservation facts are read from typed FastAPI contracts and synthetic records." },
+  { number: "03", title: "Careful actions", text: "Reservation proposals stay separate from confirmation. The backend performs each demo write only after explicit approval." },
 ];
 
 export default function HomePage() {
@@ -23,7 +23,7 @@ export default function HomePage() {
             <Link className="button-link button-primary" href="/menu">Explore menu status</Link>
             <Link className="text-link" href="/assistant">Ask the demo assistant <span aria-hidden="true">→</span></Link>
           </div>
-          <p className="demo-notice"><strong>Demo only.</strong> {brand.notice} Nothing on this website places an order or reservation.</p>
+          <p className="demo-notice"><strong>Demo only.</strong> {brand.notice} Website actions affect synthetic demo records only.</p>
         </div>
         <figure className="hero-image-wrap">
           <Image
@@ -42,14 +42,14 @@ export default function HomePage() {
 
       <section className="section menu-preview" aria-labelledby="menu-heading">
         <div className="section-heading-row">
-          <div><p className="eyebrow">A menu page, ready for real contracts</p><h2 id="menu-heading">Menu information</h2></div>
+          <div><p className="eyebrow">Returned by the FastAPI demo API</p><h2 id="menu-heading">Menu information</h2></div>
           <Link className="text-link" href="/menu">See menu availability <span aria-hidden="true">→</span></Link>
         </div>
         <Card className="menu-status-card"><CardContent>
-          <Badge tone="terracotta">Live menu unavailable</Badge>
-          <h3>No public menu feed is connected yet.</h3>
-          <p>We are not showing sample dishes, prices or dietary details as if they were current restaurant information.</p>
-          <Link className="button-link button-secondary" href="/menu">Read the menu status</Link>
+          <Badge tone="olive">Synthetic menu catalogue</Badge>
+          <h3>Browse backend-returned demo menu details.</h3>
+          <p>Items and prices are synthetic and do not represent a live restaurant menu.</p>
+          <Link className="button-link button-secondary" href="/menu">Browse the demo menu</Link>
         </CardContent></Card>
       </section>
 
@@ -64,8 +64,8 @@ export default function HomePage() {
       </section>
 
       <section className="reservation-callout" aria-labelledby="reservation-heading">
-        <div><p className="eyebrow">Reservations</p><h2 id="reservation-heading">Planning a visit?</h2><p>This demonstration does not check availability or accept bookings. Reservation workflows are available only in the separate synthetic-data demo environment.</p></div>
-        <Link className="button-link button-light" href="/about">Understand the prototype</Link>
+        <div><p className="eyebrow">Synthetic reservation workflow</p><h2 id="reservation-heading">Review a demo proposal.</h2><p>Check availability and review the exact proposed details. A synthetic reservation is created only after you explicitly confirm the backend proposal.</p></div>
+        <Link className="button-link button-light" href="/reservations">Open reservations</Link>
       </section>
       <p className="image-attribution">Hero photograph source: <a href="https://images.unsplash.com/photo-1414235077428-338989a2e8c0" target="_blank" rel="noreferrer">Unsplash image CDN</a>. Used under the Unsplash License; stored locally for this demo.</p>
     </div>
