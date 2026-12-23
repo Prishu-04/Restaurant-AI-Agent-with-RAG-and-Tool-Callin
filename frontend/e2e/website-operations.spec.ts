@@ -81,7 +81,7 @@ test("reservation stays proposed until explicit rejection reaches the backend", 
   await expect(page.getByText(/RSV-DEMO/)).toHaveCount(0);
   expect(confirmationCalls).toBe(0);
   await page.getByRole("button", { name: "Reject proposal" }).click();
-  await expect(page.getByRole("status")).toContainText("backend rejected the proposal");
+  await expect(page.locator(".operation-outcome")).toContainText("backend rejected the proposal");
   expect(rejectionCalls).toBe(1);
 });
 
@@ -104,17 +104,22 @@ test("reservation confirmation reports success only after the confirm response",
   await page.getByRole("button", { name: "Check availability" }).click();
   await page.getByRole("button", { name: "Create proposal for review" }).click();
   await page.getByRole("button", { name: "Confirm this exact proposal" }).click();
-  await expect(page.getByRole("status")).toContainText("Backend confirmed the reservation (RSV-DEMO-1)");
+  await expect(page.locator(".operation-outcome")).toContainText("Backend confirmed the reservation (RSV-DEMO-1)");
   expect(confirmationCalls).toBe(1);
   await expect(page.getByRole("button", { name: "Confirm this exact proposal" })).toHaveCount(0);
 });
 
 test("expired confirmation refreshes status and never reports a reservation success", async ({ page }) => {
+  let statusCalls = 0;
   await page.route("**/api/reservations/availability", async (route) => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "ok", data: { available: true } }) });
   });
   await page.route("**/api/reservations/proposals", (route) => route.fulfill({ json: { status: "ok", data: { id: proposalId, action_type: "create_reservation", status: "proposed", expires_at: proposedAction.expires_at } } }));
-  await page.route(`**/api/reservations/actions/${proposalId}`, (route) => route.fulfill({ json: { action: { ...proposedAction, status: "expired" }, request_id: "action-request" } }));
+  await page.route(`**/api/reservations/actions/${proposalId}`, (route) => {
+    statusCalls += 1;
+    const action = statusCalls === 1 ? proposedAction : { ...proposedAction, status: "expired" };
+    return route.fulfill({ json: { action, request_id: "action-request" } });
+  });
   await page.route(`**/api/reservations/actions/${proposalId}/confirm`, (route) => route.fulfill({ status: 410, contentType: "application/json", body: JSON.stringify({ error: { code: "proposal_expired", message: "The proposal can no longer be confirmed." }, request_id: "confirm-request" }) }));
 
   await page.goto("/reservations");
@@ -128,8 +133,8 @@ test("expired confirmation refreshes status and never reports a reservation succ
   await page.getByRole("button", { name: "Create proposal for review" }).click();
   await page.getByRole("button", { name: "Confirm this exact proposal" }).click();
   await expect(page.locator(".operation-error[role='alert']")).toContainText("expired");
-  await expect(page.getByRole("status")).toContainText("proposal expired");
-  await expect(page.getByRole("status")).not.toContainText("confirmed the reservation");
+  await expect(page.locator(".operation-outcome")).toContainText("proposal expired");
+  await expect(page.locator(".operation-outcome")).not.toContainText("confirmed the reservation");
 });
 
 test("handoff displays only the persisted reference and status returned by FastAPI", async ({ page }) => {
