@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function StaffSignInForm() {
+export function StaffSignInForm({ expired }: { expired: boolean }) {
   const router = useRouter();
-  const params = useSearchParams();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(params.get("expired") ? "Your staff session expired. Sign in again." : null);
+  const [error, setError] = useState<string | null>(expired ? "Your staff session expired. Sign in again." : null);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {

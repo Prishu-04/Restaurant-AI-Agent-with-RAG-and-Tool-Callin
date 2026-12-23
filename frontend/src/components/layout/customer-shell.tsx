@@ -79,7 +79,7 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           </div>
           <p className="footer-notice">{brand.notice} Any displayed menu, order, reservation and handoff data comes from synthetic demo records.</p>
           <nav className="footer-links" aria-label="Footer navigation">
-            <Link href="/menu">Menu</Link><Link href="/orders">Orders</Link><Link href="/reservations">Reservations</Link><Link href="/about">About this demo</Link><Link href="/privacy">Privacy</Link>
+            <Link href="/menu">Menu</Link><Link href="/orders">Orders</Link><Link href="/reservations">Reservations</Link><Link href="/about">About this demo</Link><Link href="/privacy">Privacy</Link><Link href="/staff/sign-in">Staff sign in</Link>
           </nav>
           <p className="footer-copyright">Demonstration interface · Synthetic data only</p>
         </div>
