@@ -67,6 +67,25 @@ class HistoryResponse(HttpModel):
     request_id: UUID
 
 
+class PublicMenuItemResponse(HttpModel):
+    sku: str
+    name: str
+    description: str
+    price_minor: int = Field(ge=0)
+    currency: str = Field(min_length=3, max_length=3)
+    category: str
+    is_available: bool
+    allergens: list[str]
+    dietary_tags: list[str]
+
+
+class PublicMenuResponse(HttpModel):
+    categories: list[str]
+    items: list[PublicMenuItemResponse]
+    total: int = Field(ge=0)
+    request_id: UUID
+
+
 class ActionResponse(HttpModel):
     action: ActionCard
     request_id: UUID

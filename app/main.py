@@ -11,6 +11,7 @@ from app.adapters.inbound.http.limits import DemoRequestLimits
 from app.adapters.inbound.http.middleware import RequestIdMiddleware
 from app.adapters.inbound.http.v1.conversation import router as conversation_router
 from app.adapters.inbound.http.v1.health import router as health_router
+from app.adapters.inbound.http.v1.public_menu import router as public_menu_router
 from app.adapters.inbound.http.v1.tools import router as tools_router
 from app.bootstrap import Container, build_container
 from app.core.config import Settings
@@ -59,6 +60,7 @@ def create_app(
     )
     application.include_router(health_router)
     application.include_router(tools_router)
+    application.include_router(public_menu_router)
     application.include_router(conversation_router)
     register_error_handlers(application)
     return application

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 const MAX_REQUEST_BYTES = 16 * 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 25_000;
+const actionIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function errorResponse(status: number, code: string, message: string) {
   return NextResponse.json(
@@ -11,11 +12,11 @@ function errorResponse(status: number, code: string, message: string) {
   );
 }
 
-function settings() {
+function settings(requireAuth = true) {
   const baseUrl = process.env.BACKEND_API_BASE_URL?.trim().replace(/\/$/, "");
   const token = process.env.DEMO_API_TOKEN;
   const sessionId = process.env.DEMO_SESSION_ID;
-  if (!baseUrl || !token || !sessionId) return null;
+  if (!baseUrl || (requireAuth && (!token || !sessionId))) return null;
   try {
     const parsed = new URL(baseUrl);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
@@ -77,18 +78,61 @@ async function readBoundedResponse(response: Response): Promise<Uint8Array | nul
   return body;
 }
 
-export async function proxyToFastAPI(request: Request, endpoint: "chat" | "history") {
-  const config = settings();
+type Operation =
+  | "chat"
+  | "history"
+  | "menu"
+  | "order"
+  | "reservation"
+  | "availability"
+  | "reservationProposal"
+  | "reservationCancellationProposal"
+  | "actionStatus"
+  | "confirmAction"
+  | "rejectAction"
+  | "handoff";
+
+const operations: Record<Exclude<Operation, "actionStatus" | "confirmAction" | "rejectAction">, { method: "GET" | "POST"; path: string; auth: boolean; json: boolean }> = {
+  chat: { method: "POST", path: "/api/v1/chat", auth: true, json: true },
+  history: { method: "GET", path: "/api/v1/sessions/history?limit=100", auth: true, json: false },
+  menu: { method: "GET", path: "/api/v1/menu", auth: false, json: false },
+  order: { method: "POST", path: "/api/v1/tools/get_order_status", auth: true, json: true },
+  reservation: { method: "POST", path: "/api/v1/tools/get_reservation", auth: true, json: true },
+  availability: { method: "POST", path: "/api/v1/tools/check_reservation_availability", auth: true, json: true },
+  reservationProposal: { method: "POST", path: "/api/v1/tools/propose_reservation", auth: true, json: true },
+  reservationCancellationProposal: { method: "POST", path: "/api/v1/tools/propose_reservation_cancellation", auth: true, json: true },
+  handoff: { method: "POST", path: "/api/v1/handoffs", auth: true, json: true },
+};
+
+export async function proxyToFastAPI(request: Request, operation: Operation, actionId?: string) {
+  const actionOperation = operation === "actionStatus" || operation === "confirmAction" || operation === "rejectAction";
+  if (actionOperation && (!actionId || !actionIdPattern.test(actionId))) {
+    return errorResponse(400, "invalid_action_id", "The action reference is invalid.");
+  }
+  const actionSettings = actionOperation
+    ? {
+        method: operation === "actionStatus" ? "GET" as const : "POST" as const,
+        path: `/api/v1/actions/${actionId}${operation === "confirmAction" ? "/confirm" : operation === "rejectAction" ? "/reject" : ""}`,
+        auth: true,
+        json: false,
+      }
+    : null;
+  const endpoint = actionSettings ?? operations[operation as keyof typeof operations];
+  if (request.method !== endpoint.method) {
+    return errorResponse(405, "method_not_allowed", "This method is not supported for this operation.");
+  }
+
+  const config = settings(endpoint.auth);
   if (!config) {
     return errorResponse(
       503,
       "assistant_transport_not_configured",
-      "The assistant service is not configured for this website.",
+      "The demo backend is not configured for this website.",
     );
   }
 
   let body: Uint8Array | undefined;
-  if (request.method === "POST") {
+  if (endpoint.json) {
     if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
       return errorResponse(415, "unsupported_media_type", "A JSON request is required.");
     }
@@ -97,17 +141,24 @@ export async function proxyToFastAPI(request: Request, endpoint: "chat" | "histo
     body = bounded;
   }
 
-  const url = endpoint === "chat"
-    ? `${config.baseUrl}/api/v1/chat`
-    : `${config.baseUrl}/api/v1/sessions/history?limit=100`;
+  const upstreamUrl = new URL(endpoint.path, config.baseUrl);
+  if (operation === "menu") {
+    const incoming = new URL(request.url);
+    for (const name of ["query", "category", "dietary_tag", "limit"]) {
+      const value = incoming.searchParams.get(name);
+      if (value !== null) upstreamUrl.searchParams.set(name, value);
+    }
+  }
 
   try {
-    const upstream = await fetch(url, {
-      method: request.method,
+    const upstream = await fetch(upstreamUrl, {
+      method: endpoint.method,
       headers: {
-        authorization: `Bearer ${config.token}`,
-        "x-demo-session-id": config.sessionId,
         accept: "application/json",
+        ...(endpoint.auth && config.token && config.sessionId ? {
+          authorization: `Bearer ${config.token}`,
+          "x-demo-session-id": config.sessionId,
+        } : {}),
         ...(body ? { "content-type": "application/json" } : {}),
       },
       ...(body ? { body: Buffer.from(body) } : {}),

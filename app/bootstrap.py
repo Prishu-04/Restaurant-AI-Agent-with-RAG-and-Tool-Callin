@@ -21,6 +21,7 @@ from app.application.ports.readiness import DatabaseReadiness
 from app.application.services.chunk_documents import DocumentChunker
 from app.application.tools.registry import ToolRegistry
 from app.application.use_cases.authenticate_demo_session import AuthenticateDemoSession
+from app.application.use_cases.browse_public_menu import BrowsePublicMenu
 from app.application.use_cases.chat_history import ChatHistory
 from app.application.use_cases.check_readiness import CheckReadiness
 from app.application.use_cases.check_reservation_availability import CheckReservationAvailability
@@ -49,6 +50,7 @@ from app.core.config import Settings
 @dataclass(slots=True)
 class Container:
     check_readiness: CheckReadiness
+    browse_public_menu: BrowsePublicMenu
     search_menu: SearchMenu
     get_order_status: GetOrderStatus
     get_reservation: GetReservation
@@ -108,6 +110,7 @@ def build_container(settings: Settings, readiness: DatabaseReadiness | None = No
         )
     container = Container(
         check_readiness=CheckReadiness(readiness_adapter),
+        browse_public_menu=BrowsePublicMenu(uow_factory),
         authenticate_demo_session=AuthenticateDemoSession(uow_factory),
         reject_pending_action=RejectPendingAction(uow_factory),
         search_menu=SearchMenu(uow_factory),
