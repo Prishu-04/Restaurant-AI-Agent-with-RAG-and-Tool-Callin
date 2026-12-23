@@ -1,0 +1,74 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "restaurant-ai-agent"
+version = "0.1.0"
+description = "A demo-only multilingual restaurant assistant foundation."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi==0.115.6",
+  "httpx==0.28.1",
+  "pydantic-settings==2.7.0",
+  "python-dotenv==1.0.1",
+  "sqlalchemy[asyncio]==2.0.36",
+  "asyncpg==0.30.0",
+  "streamlit==1.41.1",
+  "uvicorn[standard]==0.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "import-linter==2.1",
+  "pytest==8.3.4",
+  "pytest-asyncio==0.25.0",
+  "ruff==0.8.4",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app", "ui"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain is independent"
+type = "forbidden"
+source_modules = ["app.domain"]
+forbidden_modules = [
+  "app.application",
+  "app.adapters",
+  "fastapi",
+  "streamlit",
+  "sqlalchemy",
+  "asyncpg",
+  "pydantic",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application depends inward"
+type = "layers"
+layers = ["app.domain", "app.application"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters do not depend on each other"
+type = "independence"
+modules = ["app.adapters.inbound", "app.adapters.outbound"]
+
+[tool.uv]
+package = true

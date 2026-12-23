@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document records the target architecture established in Phase 0. The repository has not yet implemented application components. Diagrams and flows below describe the approved design, not verified runtime behaviour. The project README remains the authoritative specification; this document translates it into implementation boundaries and phase gates.
+Phase 0 recorded the target design. Phase 1 implements only the foundation described below: package/layer skeleton, settings and logging, truthful health endpoints, local containers, and an HTTP-only landing page. Business workflows, database schema, RAG, and agent orchestration remain for later phases.
 
 ## Context and container view
 
@@ -61,6 +61,15 @@ flowchart LR
     ROOT -.wires.-> OBS
 ```
 
+### Implemented Phase 1 modules
+
+- `app/domain/` contains only standard-library-based business model space and currently has no business features.
+- `app/application/ports/` declares the database readiness boundary. `app/application/use_cases/` contains the readiness use case and owns the app-to-port call.
+- `app/adapters/inbound/http/` owns FastAPI routes, request correlation middleware, and transport error mapping. Routes invoke application use cases.
+- `app/adapters/outbound/persistence/` owns the SQLAlchemy async engine and a `SELECT 1` readiness adapter.
+- `app/bootstrap.py` builds settings, engine, port implementation, use cases, and lifecycle cleanup. No global mutable service singleton is used.
+- `ui/` owns Streamlit rendering and an HTTPX API client. It imports no backend modules and has no database driver.
+
 ### Import contracts
 
 - `app.domain` may import the Python standard library and domain modules only. It must not import `app.application`, `app.adapters`, UI modules, or framework/provider/database packages.
@@ -71,7 +80,7 @@ flowchart LR
 - `ui` may use its typed API client and Streamlit, but must not import `app` internals, repositories, ORM models, or database drivers. All business operations, including Confirm/Reject, cross the versioned HTTP API.
 - CLI and HTTP are separate inbound adapters over the same application use cases. The modular monolith is one deployable API application, not a set of microservices.
 
-Application ports are introduced with the relevant phase and kept small/task-oriented. Expected seams include repositories and Unit of Work/transaction boundary, LLM completion/tool calling, embedding, document parsing, clock, and telemetry/audit. Domain entities and policies remain deterministic and independent of those ports.
+Application ports are introduced with the relevant phase and kept small/task-oriented. The initial port is `DatabaseReadiness`; future seams include repositories and Unit of Work/transaction boundary, LLM completion/tool calling, embedding, document parsing, clock, and telemetry/audit. Domain entities and policies remain deterministic and independent of those ports.
 
 ## Requirement ownership by layer
 
@@ -134,14 +143,14 @@ The API remains stateless between requests; session/action state is persisted. C
 
 ## Architecture test and CI contract
 
-Use `import-linter` contracts for domain independence, application-to-domain direction, and inbound/outbound separation; add a UI contract that rejects imports of backend persistence/domain/application internals. The planned CI enforcement command is:
+`import-linter` contracts enforce domain independence, application-to-domain direction, and inbound/outbound separation. A pytest AST contract also rejects UI imports of backend internals and DB libraries. The CI enforcement command is:
 
 ```bash
-lint-imports
+uv run lint-imports
 ```
 
-Architecture tests should also assert the Streamlit client boundary and run without relying only on functional tests. Add the contract and CI invocation during Phase 1 scaffold; maintain it as modules arrive. CI workflow itself is planned for the deployment/quality phase. No architecture command has been run in Phase 0 because no Python package or import structure exists yet.
+Run `uv run pytest -q` for architecture and starter API tests. The workflow is `.github/workflows/ci.yml`. These are initial foundation checks and do not prove future modules conform unless their import contracts remain maintained.
 
-## Phase status
+## Phase 1 status and limitations
 
-Phase 0 establishes the target. No application, deployment, test, or security control is claimed as implemented. See [implementation plan](implementation-plan.md) and the ADRs in `docs/adr/` for requirements, gaps, phase sequencing, decisions, and assumptions.
+Implemented: package/config foundation, request correlation and safe errors, database connectivity readiness, starter import contracts, container definitions, and Streamlit connectivity placeholder. Not implemented in this phase: migrations/schema, database feature repositories, chat, agent, retrieval, authentication workflows, rate-limiting middleware, or business operations. The API currently requires a configured demo token at startup but does not expose customer operations. See the ADRs and implementation plan for design decisions and later phases.

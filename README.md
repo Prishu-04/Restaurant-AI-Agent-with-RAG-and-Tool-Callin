@@ -730,57 +730,43 @@ restaurant-ai-agent/
 ### Prerequisites
 
 - Git
-- Docker Desktop (or Docker Engine + Compose plugin)
-- A Gemini API key for the default hosted LLM provider, or a supported local Ollama model for offline testing
-- Internet access for first-time model download if using the multilingual Sentence Transformers model
+- Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/) for local development
+- Docker Desktop (or Docker Engine with the Compose plugin) for the container stack
 
-### Quick start (target commands)
+The Phase 1 foundation does not call an LLM or download the embedding model, so no provider key or model download is needed yet. Later phases will add explicit setup requirements.
 
-```bash
-# 1. Clone and enter the project
- git clone <YOUR_GITHUB_REPOSITORY_URL>
- cd restaurant-ai-agent
-
-# 2. Create local configuration
- cp .env.example .env
- # Add GEMINI_API_KEY only if LLM_PROVIDER=gemini.
- # Keep .env private; never commit secrets.
-
-# 3. Start API, UI, and PostgreSQL/pgvector
- docker compose up --build -d
-
-# 4. Apply migrations and load synthetic data
- docker compose exec api alembic upgrade head
- docker compose exec api python -m app.cli.seed
-
-# 5. Ingest menu and policy documents
- docker compose exec api python -m app.cli.ingest --path data/knowledge
-
-# 6. Inspect health and API documentation
- # UI:       http://localhost:8501
- # API docs: http://localhost:8000/docs
- # Health:   http://localhost:8000/health/ready
-
-# 7. Run automated tests (inside API container)
- docker compose exec api pytest -q
-```
-
-These are the intended project commands; the implementation phase must ensure the final package/module names and Compose service names match them. If the code uses a different CLI entry point, update this README and `Makefile` together.
-
-### Useful Make targets
+### Quick start (Phase 1 foundation)
 
 ```bash
-make up
-make down
-make logs
-make migrate
-make seed
-make ingest
-make test
-make lint
-make evaluate
-make smoke
+# 1. Create private local configuration and replace both placeholder values.
+cp .env.example .env
+
+# 2. Start API, Streamlit UI, and PostgreSQL/pgvector.
+docker compose up --build -d
+
+# 3. Inspect the landing page and health endpoints.
+# UI:       http://localhost:8501
+# API docs: http://localhost:8000/docs
+# Liveness: http://localhost:8000/health/live
+# Readiness: http://localhost:8000/health/ready
+
+# 4. Run the local starter checks.
+uv sync --locked --extra dev
+uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
+uv run lint-imports
+uv run python scripts/smoke_test.py
+
+# 5. Stop containers. The named database volume is retained.
+docker compose down
 ```
+
+Use `docker compose down -v` only when you explicitly want to delete the local database volume. The Phase 1 landing page has a disabled chat field; schema migrations, seed/ingestion commands, RAG, and business workflows arrive in later phases.
+
+### Make targets
+
+`make up`, `make down`, `make logs`, `make test`, `make lint`, and `make smoke` wrap the matching local commands. On Windows, use Docker Compose and `uv` commands directly if GNU Make is unavailable.
 
 ### Example demo scenarios
 
