@@ -6,7 +6,6 @@ from uuid import UUID
 
 from app.application.actions import StaffHandoffView, StaffReservationView
 from app.domain.entities.audit_event import AuditEvent
-from app.domain.entities.handoff_ticket import HandoffTicket
 from app.domain.entities.staff import StaffSession, StaffUser
 
 
@@ -31,7 +30,7 @@ class StaffRepository(Protocol):
 
     async def get_handoff(self, ticket_id: UUID, for_update: bool = False) -> StaffHandoffView | None: ...
 
-    async def save_handoff(self, ticket: HandoffTicket, assigned_staff_id: UUID | None) -> None: ...
+    async def save_handoff(self, ticket_id: UUID, status: str, assigned_staff_id: UUID | None) -> None: ...
 
     async def list_reservations(self, query: str | None, limit: int) -> list[StaffReservationView]: ...
 

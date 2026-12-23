@@ -15,6 +15,7 @@ from app.adapters.outbound.persistence.repositories import (
     SqlAlchemyPendingActionRepository,
     SqlAlchemyReservationRepository,
     SqlAlchemySessionRepository,
+    SqlAlchemyStaffRepository,
 )
 
 
@@ -35,6 +36,7 @@ class SqlAlchemyUnitOfWork:
         self.audit_events = SqlAlchemyAuditEventRepository(self._session)
         self.sessions = SqlAlchemySessionRepository(self._session)
         self.chat_messages = SqlAlchemyChatMessageRepository(self._session)
+        self.staff = SqlAlchemyStaffRepository(self._session)
         self.knowledge = SqlAlchemyKnowledgeRepository(self._session)
         return self
 

@@ -1,9 +1,9 @@
 """SQLAlchemy repository implementations and domain mapping."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.outbound.persistence.orm_models import (
@@ -16,7 +16,10 @@ from app.adapters.outbound.persistence.orm_models import (
     OrderORM,
     PendingActionORM,
     ReservationORM,
+    StaffSessionORM,
+    StaffUserORM,
 )
+from app.application.actions import StaffHandoffView, StaffReservationView
 from app.application.chat import ChatMessage
 from app.domain.entities.audit_event import AuditEvent
 from app.domain.entities.handoff_ticket import HandoffTicket
@@ -24,6 +27,7 @@ from app.domain.entities.menu_item import MenuItem
 from app.domain.entities.order import Order
 from app.domain.entities.pending_action import PendingAction
 from app.domain.entities.reservation import Reservation
+from app.domain.entities.staff import StaffRole, StaffSession, StaffUser
 from app.domain.enums import (
     FulfillmentType,
     HandoffStatus,
@@ -353,11 +357,13 @@ class SqlAlchemyAuditEventRepository(RepositoryBase):
         entity_id: UUID | None,
         outcome: str,
         metadata: dict[str, object],
+        actor_staff_id: UUID | None = None,
     ) -> None:
         self._session.add(
             AuditEventORM(
                 request_id=request_id,
                 session_id=session_id,
+                actor_staff_id=actor_staff_id,
                 event_type=event_type,
                 entity_type=entity_type,
                 entity_id=entity_id,
@@ -374,3 +380,115 @@ class SqlAlchemyAuditEventRepository(RepositoryBase):
             .limit(max(1, min(limit, 500)))
         )
         return [self._to_domain(row) for row in rows]
+
+
+class SqlAlchemyStaffRepository(RepositoryBase):
+    @staticmethod
+    def _user(row: StaffUserORM | None) -> StaffUser | None:
+        if row is None:
+            return None
+        return StaffUser(
+            row.id, row.username, row.display_name, row.password_hash, StaffRole(row.role), row.is_active
+        )
+
+    @staticmethod
+    def _staff_session(row: StaffSessionORM | None) -> StaffSession | None:
+        if row is None:
+            return None
+        return StaffSession(row.token_hash, row.csrf_hash, row.staff_id, row.expires_at, row.revoked_at)
+
+    async def get_user_by_username(self, username: str) -> StaffUser | None:
+        row = await self._session.scalar(select(StaffUserORM).where(StaffUserORM.username == username))
+        return self._user(row)
+
+    async def get_user(self, staff_id: UUID) -> StaffUser | None:
+        return self._user(await self._session.get(StaffUserORM, staff_id))
+
+    async def add_session(self, session: StaffSession) -> None:
+        self._session.add(StaffSessionORM(
+            token_hash=session.token_hash, csrf_hash=session.csrf_hash, staff_id=session.staff_id,
+            expires_at=session.expires_at, revoked_at=session.revoked_at,
+        ))
+
+    async def get_session(self, token_hash: str) -> StaffSession | None:
+        return self._staff_session(await self._session.get(StaffSessionORM, token_hash))
+
+    async def revoke_session(self, token_hash: str, revoked_at: datetime) -> bool:
+        result = await self._session.execute(
+            update(StaffSessionORM)
+            .where(StaffSessionORM.token_hash == token_hash, StaffSessionORM.revoked_at.is_(None))
+            .values(revoked_at=revoked_at)
+        )
+        return bool(result.rowcount)
+
+    @staticmethod
+    def _handoff(row: HandoffTicketORM) -> StaffHandoffView:
+        return StaffHandoffView(
+            row.id, row.status, row.reason, row.summary, row.created_at, row.assigned_staff_id
+        )
+
+    async def list_handoffs(self, status: str | None, limit: int) -> list[StaffHandoffView]:
+        statement = select(HandoffTicketORM)
+        if status is not None:
+            statement = statement.where(HandoffTicketORM.status == status)
+        rows = await self._session.scalars(
+            statement.order_by(HandoffTicketORM.created_at.desc()).limit(limit)
+        )
+        return [self._handoff(row) for row in rows]
+
+    async def get_handoff(
+        self, ticket_id: UUID, for_update: bool = False
+    ) -> StaffHandoffView | None:
+        statement = select(HandoffTicketORM).where(HandoffTicketORM.id == ticket_id)
+        if for_update:
+            statement = statement.with_for_update()
+        row = await self._session.scalar(statement)
+        return self._handoff(row) if row is not None else None
+
+    async def save_handoff(self, ticket_id: UUID, status: str, assigned_staff_id: UUID | None) -> None:
+        await self._session.execute(
+            update(HandoffTicketORM)
+            .where(HandoffTicketORM.id == ticket_id)
+            .values(
+                status=status,
+                assigned_staff_id=assigned_staff_id,
+                resolved_at=datetime.now(UTC) if status == HandoffStatus.RESOLVED.value else None,
+            )
+        )
+
+    async def list_reservations(
+        self, query: str | None, limit: int
+    ) -> list[StaffReservationView]:
+        statement = select(ReservationORM)
+        if query and query.strip():
+            statement = statement.where(
+                func.upper(ReservationORM.reservation_code).like(f"{query.strip().upper()}%")
+            )
+        rows = await self._session.scalars(
+            statement.order_by(ReservationORM.starts_at.desc()).limit(limit)
+        )
+        return [
+            StaffReservationView(row.id, row.reservation_code, row.party_size, row.starts_at, row.status)
+            for row in rows
+        ]
+
+    async def overview(self) -> dict[str, int]:
+        async def count(model, state: str) -> int:
+            value = await self._session.scalar(
+                select(func.count()).select_from(model).where(model.status == state)
+            )
+            return int(value or 0)
+
+        return {
+            "handoffs_open": await count(HandoffTicketORM, "open"),
+            "handoffs_in_progress": await count(HandoffTicketORM, "in_progress"),
+            "handoffs_resolved": await count(HandoffTicketORM, "resolved"),
+            "reservations_confirmed": await count(ReservationORM, "confirmed"),
+            "reservations_cancelled": await count(ReservationORM, "cancelled"),
+        }
+
+    async def list_activity(self, limit: int) -> list[AuditEvent]:
+        rows = await self._session.scalars(
+            select(AuditEventORM).order_by(AuditEventORM.created_at.desc()).limit(limit)
+        )
+        return [SqlAlchemyAuditEventRepository._to_domain(row) for row in rows]

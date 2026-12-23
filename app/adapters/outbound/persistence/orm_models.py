@@ -264,6 +264,7 @@ class HandoffTicketORM(Base):
             "status IN ('open', 'in_progress', 'resolved')", name="ck_handoff_tickets_status"
         ),
         Index("ix_handoff_tickets_session_created", "session_id", "created_at"),
+        Index("ix_handoff_tickets_status_created", "status", "created_at"),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
@@ -273,6 +274,10 @@ class HandoffTicketORM(Base):
     reason: Mapped[str] = mapped_column(String(120), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
+    assigned_staff_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("staff_users.id", ondelete="SET NULL")
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -291,6 +296,9 @@ class AuditEventORM(Base):
     session_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True), ForeignKey("chat_sessions.id", ondelete="SET NULL")
     )
+    actor_staff_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("staff_users.id", ondelete="SET NULL")
+    )
     event_type: Mapped[str] = mapped_column(String(100), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(80), nullable=False)
     entity_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True))
@@ -300,4 +308,38 @@ class AuditEventORM(Base):
     )
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict
+    )
+
+
+class StaffUserORM(Base):
+    __tablename__ = "staff_users"
+    __table_args__ = (
+        CheckConstraint("role IN ('staff_viewer', 'staff_operator')", name="ck_staff_users_role"),
+        UniqueConstraint("username", name="uq_staff_users_username"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    username: Mapped[str] = mapped_column(String(120), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(300), nullable=False)
+    role: Mapped[str] = mapped_column(String(32), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class StaffSessionORM(Base):
+    __tablename__ = "staff_sessions"
+    __table_args__ = (Index("ix_staff_sessions_user_expires", "staff_id", "expires_at"),)
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    csrf_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    staff_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), ForeignKey("staff_users.id", ondelete="CASCADE"), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )

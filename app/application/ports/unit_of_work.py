@@ -12,6 +12,7 @@ from app.application.ports.repositories import (
     PendingActionRepository,
     ReservationRepository,
     SessionRepository,
+    StaffRepository,
 )
 
 
@@ -24,6 +25,7 @@ class UnitOfWork(Protocol):
     audit_events: AuditEventRepository
     sessions: SessionRepository
     chat_messages: ChatMessageRepository
+    staff: StaffRepository
 
     async def __aenter__(self) -> Self: ...
 

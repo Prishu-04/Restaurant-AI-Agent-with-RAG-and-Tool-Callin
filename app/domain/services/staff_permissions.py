@@ -1,7 +1,7 @@
 """Central staff role and operation policy."""
 
 from app.domain.entities.staff import StaffRole
-from app.domain.exceptions import PermissionDenied
+from app.domain.exceptions import InvalidBusinessData, PermissionDenied
 
 
 class StaffPermissions:
@@ -16,3 +16,11 @@ class StaffPermissions:
     def require(cls, role: StaffRole, operation: str) -> None:
         if not cls.allows(role, operation):
             raise PermissionDenied("Staff role does not permit this operation.")
+
+
+class StaffHandoffPolicy:
+    @staticmethod
+    def validate_transition(current: str, target: str) -> None:
+        transitions = {"open": {"in_progress", "resolved"}, "in_progress": {"resolved"}}
+        if target not in transitions.get(current, set()):
+            raise InvalidBusinessData("Handoff cannot transition to the requested status.")
