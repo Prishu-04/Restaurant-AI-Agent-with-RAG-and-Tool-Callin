@@ -1,4 +1,4 @@
-"""Safe presentation values for customer-owned pending actions."""
+"""Safe presentation values for actions and restricted staff views."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,3 +16,32 @@ class PendingActionView:
     timezone: str | None = None
     party_size: int | None = None
     reservation_code: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class StaffHandoffView:
+    id: UUID
+    status: str
+    reason: str
+    summary: str
+    created_at: datetime
+    assigned_staff_id: UUID | None
+    reservation_code: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class StaffReservationView:
+    id: UUID
+    reservation_code: str
+    party_size: int
+    starts_at: datetime
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class StaffOverview:
+    handoffs_open: int
+    handoffs_in_progress: int
+    handoffs_resolved: int
+    reservations_confirmed: int
+    reservations_cancelled: int
