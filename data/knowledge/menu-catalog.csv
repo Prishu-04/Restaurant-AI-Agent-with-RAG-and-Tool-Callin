@@ -1,0 +1,15 @@
+sku,name,description,price,currency,allergens,dietary_tags
+BOWL-001,Paneer Garden Bowl,"Paneer, brown rice, cucumber, tomato, and mint yogurt.",12900,INR,milk,"vegetarian;gluten-free"
+BOWL-002,Chickpea Masala Bowl,Chickpeas simmered with tomato and served with rice.,9900,INR,,"vegan;gluten-free"
+BOWL-003,Peanut Noodle Bowl,Rice noodles with vegetables and peanut dressing.,11500,INR,"peanuts;soy",vegan
+CURRY-001,Lentil Dal,"Yellow lentils, cumin, tomato, and steamed rice.",8900,INR,,"vegan;gluten-free"
+CURRY-002,Butter Chicken Curry,Chicken in a tomato and cream sauce with rice.,14900,INR,milk,halal
+CURRY-003,Spinach Tofu Curry,Tofu and spinach in a mild plant-based curry.,11900,INR,soy,"vegan;gluten-free"
+START-001,Crispy Cauliflower,Roasted cauliflower with lemon and herbs.,6900,INR,,"vegan;gluten-free"
+START-002,Samosa Plate,Potato and pea pastries served with chutney.,5900,INR,wheat,vegetarian
+SALAD-001,Garden Salad,"Seasonal greens, cucumber, tomato, and lemon dressing.",7500,INR,,"vegan;gluten-free"
+SALAD-002,Feta Beet Salad,"Beetroot, greens, and feta cheese.",9500,INR,milk,"vegetarian;gluten-free"
+DESSERT-001,Mango Kulfi,Frozen mango dessert made with dairy.,4900,INR,milk,"vegetarian;gluten-free"
+DESSERT-002,Coconut Rice Pudding,Rice pudding made with coconut milk.,4500,INR,,"vegan;gluten-free"
+DRINK-001,Masala Chai,Black tea brewed with spices and milk.,3000,INR,milk,"vegetarian;gluten-free"
+DRINK-002,Fresh Lime Soda,"Fresh lime, sparkling water, and a little sugar.",3500,INR,,"vegan;gluten-free"

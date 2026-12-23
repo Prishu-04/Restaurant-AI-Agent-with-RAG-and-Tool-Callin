@@ -734,9 +734,9 @@ restaurant-ai-agent/
 - Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/) for local development
 - Docker Desktop (or Docker Engine with the Compose plugin) for the container stack
 
-The current foundation does not call an LLM or download the embedding model, so no provider key or model download is needed yet. Later phases will add explicit setup requirements.
+Phase 3 adds local multilingual embeddings for offline knowledge ingestion and online retrieval. The `rag` extra installs Sentence Transformers with CPU-only PyTorch; no hosted LLM key is needed.
 
-### Quick start (Phases 1–2)
+### Quick start (Phases 1–3)
 
 ```bash
 # 1. Create private local configuration and replace the placeholder values.
@@ -748,6 +748,7 @@ docker compose up --build -d
 # 3. Apply schema migrations and load stable synthetic data.
 docker compose exec api alembic upgrade head
 docker compose exec api python -m app.adapters.inbound.cli.commands seed
+docker compose exec api python -m app.adapters.inbound.cli.commands ingest --path data/knowledge --report data/eval/ingestion-report.json
 
 # 4. Inspect the landing page and health endpoints.
 # UI:       http://localhost:8501
@@ -756,7 +757,7 @@ docker compose exec api python -m app.adapters.inbound.cli.commands seed
 # Readiness: http://localhost:8000/health/ready
 
 # 5. Run the local checks.
-uv sync --locked --extra dev
+uv sync --locked --extra dev --extra rag
 uv run pytest -q
 uv run ruff check .
 uv run ruff format --check .
@@ -767,7 +768,9 @@ uv run python scripts/smoke_test.py
 docker compose down
 ```
 
-Use `docker compose down -v` only when you explicitly want to delete the local database volume. The landing page still has a disabled chat field. Knowledge ingestion, RAG, and business write workflows arrive in later phases. Seeding is repeatable and uses only synthetic fixtures; it updates stable fixture IDs and does not provide a reset endpoint.
+Use `docker compose down -v` only when you explicitly want to delete the local database volume. The landing page still has a disabled chat field. Phase 3 provides offline document ingestion and an application retrieval component; LLM conversation orchestration and reservation writes remain future work. Seed and ingest are repeatable; ingestion reports content hashes and retains superseded document versions for provenance.
+
+For a dry run, use `uv run python -m app.adapters.inbound.cli.commands ingest --dry-run --path data/knowledge`. Run the retrieval baseline after migration, seed, and ingestion with `uv run python scripts/evaluate_retrieval.py --report data/eval/retrieval-baseline.json`.
 
 ### Make targets
 

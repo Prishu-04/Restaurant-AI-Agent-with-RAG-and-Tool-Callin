@@ -17,6 +17,8 @@ dependencies = [
   "asyncpg==0.30.0",
   "alembic==1.14.0",
   "pgvector==0.3.6",
+  "pypdf==5.1.0",
+  "python-docx==1.1.2",
   "streamlit==1.41.1",
   "uvicorn[standard]==0.34.0",
 ]
@@ -27,6 +29,10 @@ dev = [
   "pytest==8.3.4",
   "pytest-asyncio==0.25.0",
   "ruff==0.8.4",
+]
+rag = [
+  "sentence-transformers==3.3.1",
+  "torch==2.5.1",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -80,3 +86,11 @@ ignore_imports = ["app.adapters.inbound.cli.commands -> app.bootstrap"]
 
 [tool.uv]
 package = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

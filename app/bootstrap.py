@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.adapters.outbound.documents.file_parser import FileDocumentParser
+from app.adapters.outbound.embeddings.sentence_transformer import SentenceTransformerEmbeddings
 from app.adapters.outbound.persistence.database import (
     SqlAlchemyDatabaseReadiness,
     create_database_engine,
@@ -12,12 +14,15 @@ from app.adapters.outbound.persistence.database import (
 from app.adapters.outbound.persistence.seed_data import SqlAlchemyDemoDataSeeder
 from app.adapters.outbound.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from app.application.ports.readiness import DatabaseReadiness
+from app.application.services.chunk_documents import DocumentChunker
 from app.application.use_cases.check_readiness import CheckReadiness
 from app.application.use_cases.find_reservations_for_availability import (
     FindReservationsForAvailability,
 )
 from app.application.use_cases.get_order_status import GetOrderStatus
 from app.application.use_cases.get_reservation import GetReservation
+from app.application.use_cases.ingest_documents import IngestDocuments
+from app.application.use_cases.retrieve_knowledge import RetrieveKnowledge
 from app.application.use_cases.search_menu import SearchMenu
 from app.application.use_cases.seed_demo_data import SeedDemoData
 from app.core.config import Settings
@@ -31,6 +36,8 @@ class Container:
     get_reservation: GetReservation
     find_reservations_for_availability: FindReservationsForAvailability
     seed_demo_data: SeedDemoData
+    ingest_documents: IngestDocuments
+    retrieve_knowledge: RetrieveKnowledge
     engine: AsyncEngine | None = None
 
     async def close(self) -> None:
@@ -50,6 +57,10 @@ def build_container(settings: Settings, readiness: DatabaseReadiness | None = No
     else:
         readiness_adapter = SqlAlchemyDatabaseReadiness(engine)
 
+    embedder = SentenceTransformerEmbeddings(
+        settings.embedding_model, settings.embedding_dimensions
+    )
+    chunker = DocumentChunker(settings.ingestion_chunk_size, settings.ingestion_chunk_overlap)
     return Container(
         check_readiness=CheckReadiness(readiness_adapter),
         search_menu=SearchMenu(uow_factory),
@@ -57,5 +68,12 @@ def build_container(settings: Settings, readiness: DatabaseReadiness | None = No
         get_reservation=GetReservation(uow_factory),
         find_reservations_for_availability=FindReservationsForAvailability(uow_factory),
         seed_demo_data=SeedDemoData(SqlAlchemyDemoDataSeeder(session_factory)),
+        ingest_documents=IngestDocuments(FileDocumentParser(), embedder, uow_factory, chunker),
+        retrieve_knowledge=RetrieveKnowledge(
+            embedder,
+            uow_factory,
+            settings.retrieval_top_k,
+            settings.retrieval_min_score,
+        ),
         engine=engine,
     )

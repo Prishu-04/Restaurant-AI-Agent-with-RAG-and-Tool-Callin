@@ -5,6 +5,7 @@ from typing import Self
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters.outbound.persistence.knowledge_repository import SqlAlchemyKnowledgeRepository
 from app.adapters.outbound.persistence.repositories import (
     SqlAlchemyAuditEventRepository,
     SqlAlchemyHandoffTicketRepository,
@@ -30,6 +31,7 @@ class SqlAlchemyUnitOfWork:
         self.pending_actions = SqlAlchemyPendingActionRepository(self._session)
         self.handoff_tickets = SqlAlchemyHandoffTicketRepository(self._session)
         self.audit_events = SqlAlchemyAuditEventRepository(self._session)
+        self.knowledge = SqlAlchemyKnowledgeRepository(self._session)
         return self
 
     async def __aexit__(

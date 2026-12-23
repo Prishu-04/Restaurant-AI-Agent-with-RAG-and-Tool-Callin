@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = Field(default=384, gt=0)
     retrieval_top_k: int = Field(default=5, gt=0, le=50)
     retrieval_min_score: float = Field(default=0.35, ge=0, le=1)
+    ingestion_chunk_size: int = Field(default=900, gt=0, le=10000)
+    ingestion_chunk_overlap: int = Field(default=120, ge=0, le=9999)
 
     action_ttl_minutes: int = Field(default=10, gt=0, le=1440)
     demo_api_token: SecretStr
@@ -59,6 +61,14 @@ class Settings(BaseSettings):
     def validate_embedding_dimensions(cls, value: int) -> int:
         if value != 384:
             raise ValueError("EMBEDDING_DIMENSIONS must match the configured 384-dimension model")
+        return value
+
+    @field_validator("ingestion_chunk_overlap")
+    @classmethod
+    def validate_chunk_overlap(cls, value: int, info) -> int:
+        chunk_size = info.data.get("ingestion_chunk_size", 900)
+        if value >= chunk_size:
+            raise ValueError("INGESTION_CHUNK_OVERLAP must be smaller than INGESTION_CHUNK_SIZE")
         return value
 
     @field_validator("demo_api_token")

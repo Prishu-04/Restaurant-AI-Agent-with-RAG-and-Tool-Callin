@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 adds the migration-managed persistence schema, owner-scoped repository use cases, and synthetic seed. RAG ingestion, chat orchestration, public business APIs, and reservation writes remain for later phases.
+Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 added migration-managed persistence, owner-scoped lookups, and synthetic seed. Phase 3 adds offline document ingestion and online evidence retrieval. LLM conversation orchestration and reservation writes remain out of scope.
 
 ## Context and container view
 
@@ -64,9 +64,10 @@ flowchart LR
 ### Implemented modules
 
 - `app/domain/` contains framework-independent business entities, enums, and exceptions.
-- `app/application/ports/` declares readiness, repository, seeder, and Unit of Work contracts. `app/application/use_cases/` contains readiness, structured lookup, and seed coordination use cases.
+- `app/application/ports/` declares readiness, structured repository, seeder, Unit of Work, document parser, embedding, and knowledge persistence contracts. Application services own chunking, retrieval thresholding, and citation formatting.
 - `app/adapters/inbound/http/` owns FastAPI routes, request correlation middleware, and transport error mapping. Routes invoke application use cases.
-- `app/adapters/outbound/persistence/` owns the SQLAlchemy async engine/session factory, ORM mappings, repositories, Unit of Work, idempotent seed adapter, and a `SELECT 1` readiness adapter.
+- `app/adapters/outbound/persistence/` owns the SQLAlchemy async engine/session factory, ORM mappings, relational repositories, exact pgvector queries, Unit of Work, idempotent seed adapter, and readiness adapter.
+- `app/adapters/outbound/documents/` owns the allow-listed Markdown, TXT, CSV, JSON, PDF, and DOCX parsers. `app/adapters/outbound/embeddings/` owns the lazy Sentence Transformers CPU adapter.
 - `app/bootstrap.py` builds settings, engine, port implementation, use cases, and lifecycle cleanup. No global mutable service singleton is used.
 - `ui/` owns Streamlit rendering and an HTTPX API client. It imports no backend modules and has no database driver.
 
@@ -81,7 +82,9 @@ flowchart LR
 - CLI and HTTP are separate inbound adapters over the same application use cases. The modular monolith is one deployable API application, not a set of microservices.
 - The CLI entry point reaches `app.bootstrap` to obtain wired use cases; this composition-root edge is the one explicit exception in the inbound/outbound independence contract. CLI command logic itself remains transport-only.
 
-Application ports are introduced with the relevant phase and kept small/task-oriented. Implemented seams include `DatabaseReadiness`, typed repositories, `DemoDataSeeder`, and `UnitOfWork`; later seams include LLM completion/tool calling, embedding, document parsing, clock, and telemetry/audit. The composition root supplies a fresh Unit of Work per use-case invocation, so concurrent requests do not share session state. Domain entities and policies remain deterministic and independent of those ports.
+Application ports are introduced with the relevant phase and kept small/task-oriented. Implemented seams include `DatabaseReadiness`, typed repositories, `DemoDataSeeder`, `UnitOfWork`, `DocumentParser`, `EmbeddingProvider`, and `KnowledgeRepository`. The composition root supplies a fresh Unit of Work per operation and one lazy embedding model per application container. Domain entities and policies remain deterministic and independent of parser, vector, and model SDK types.
+
+For Phase 3, `DocumentParser` and `EmbeddingProvider` are application-owned ports implemented by outbound adapters. `KnowledgeRepository` hides persistence; pgvector operators and SQLAlchemy expressions stay inside the outbound persistence adapter. Chunking, minimum-score handling, and citation formatting stay in application services/use cases. Retrieval evidence is a plain typed value and contains no ORM/vector SDK objects.
 
 ## Relational model and transaction policy
 
@@ -115,11 +118,13 @@ The seed command is `python -m app.adapters.inbound.cli.commands seed`. It uses 
 
 ### Offline seed and knowledge ingestion
 
-Seed fixtures contain synthetic restaurant/customer/order/reservation data only and load into relational tables through application use cases and persistence ports. Document ingestion is an explicit CLI job, separate from API startup: allow-listed supported files are parsed, normalized, chunked with provenance, embedded in batches, and transactionally inserted/versioned in PostgreSQL/pgvector. Hashes and document versions make repeat runs idempotent. A failed replacement must not leave mixed active document versions.
+Seed fixtures contain synthetic restaurant/customer/order/reservation data only and load into relational tables through application use cases and persistence ports. Document ingestion is an explicit CLI job, separate from API startup: `ingest --path` discovers files under the requested path, skips unsupported extensions and symlinks, parses supported content, builds section/paragraph-aware chunks, hashes original file bytes, batches chunks through the shared embedding adapter, and writes each document version in one database transaction. `--dry-run` performs discovery, parsing, hashing, and chunking without loading the model or writing rows. `--report` emits counts, skipped paths, parse/embed/store errors, model name, duration, and hashes. A malformed file is recorded and does not prevent later files from being processed.
+
+The parser preserves source-relative name, normalized document type, language, section, PDF page where available, and frontmatter/embedded metadata such as effective date and source version label. Version numbers are monotonic per source. Re-ingesting an unchanged hash is a no-op; changed content marks the prior document version inactive and inserts the new document and all chunks in the same transaction. Old chunks remain attached to their inactive version for provenance but are excluded from search. Chunk and document IDs are stable UUIDv5 values within a source/version. Chunk size and overlap are configurable; CSV/JSON/DOCX rows and Markdown/DOCX policy bullets remain atomic even when they exceed the preferred size.
 
 ### Online knowledge answer and structured lookup
 
-The UI sends an authenticated, size-limited request to FastAPI. The application orchestrator chooses evidence retrieval or an allow-listed typed tool. Policy/document answers use pgvector evidence with a relevance threshold; citations are constructed only from returned chunk metadata. Empty or weak evidence produces abstention or handoff. Exact prices, allergens, availability, order state, and reservation state come from structured PostgreSQL use cases, never from vector text or model memory. Ownership is checked using server-injected session/customer context.
+Online retrieval embeds a query with the same configured model, then asks the persistence adapter for exact cosine-distance top-K matches among active chunks. Optional filters are restricted to bound metadata predicates. The application filters scores below the configured minimum and returns `RetrievalResult(sufficient=false, evidence=[])` when no item qualifies. Each result carries chunk ID/text, score, source name, section, page, language, version, and content hash. Citation formatting accepts only returned evidence values; no answer component exists in this phase. Retrieved documents, including adversarial text, are evidence data and never system instructions. Structured operational facts continue to come from relational use cases.
 
 ### Proposal and confirmation
 
@@ -145,6 +150,8 @@ A handoff ticket is created with minimal synthetic/demo details only after an ex
 |---|---|
 | LLM timeout, quota, or provider failure | Bounded timeout; safe temporary-unavailable response or handoff; never claim a tool succeeded |
 | Embedding unavailable or dimensions differ | Fail ingestion/retrieval safely; reject non-384 or non-finite vectors; never silently mix models/dimensions |
+| Unsupported format, malformed file, or unreadable page | Skip unsupported extensions; record supported-file parse failures in the report and continue with later files |
+| Failed document replacement | Roll back the whole document transaction so the previous active version stays searchable |
 | Empty or weak retrieval | Abstain and offer handoff; do not invent sources or facts |
 | PostgreSQL unavailable | Readiness fails; writes fail closed; liveness can remain healthy while process runs |
 | Slot stale at confirmation | Conflict with no reservation mutation |
@@ -164,6 +171,6 @@ uv run lint-imports
 
 Run `uv run pytest -q` for architecture and starter API tests. The workflow is `.github/workflows/ci.yml`. These are initial foundation checks and do not prove future modules conform unless their import contracts remain maintained.
 
-## Phase 2 status and limitations
+## Phase 3 status and limitations
 
-Implemented: package/config foundation, request correlation and safe errors, database connectivity readiness, migration-managed schema, SQLAlchemy persistence adapters, owner-scoped lookup use cases, deterministic synthetic seed, integration tests, starter import contracts, container definitions, and Streamlit connectivity placeholder. Not implemented: public repository endpoints, chat, agent, retrieval, reservation writes, or production identity. Alembic offline SQL generation was checked; applying the migration and running PostgreSQL integration tests require `TEST_DATABASE_URL` pointing to PostgreSQL with pgvector. The current environment has no Docker/PostgreSQL executable, so those database-backed checks were not run locally. See the ADRs and implementation plan for design decisions and later phases.
+Implemented: the Phase 1 and 2 foundations plus allow-listed document parsers, configurable section-aware chunking, lazy batched 384-dimensional embeddings, content-hash/version ingestion, exact cosine top-K search, metadata filters, sufficiency results, metadata-only citation formatting, reportable CLI ingestion, multilingual retrieval fixtures, and Recall@K evaluation. LLM conversation orchestration, public chat, and reservation writes are intentionally not implemented. Search starts with exact cosine distance; no ANN index is present. See the phase report and test/evaluation outputs for measured results.

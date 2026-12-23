@@ -135,6 +135,11 @@ class KnowledgeDocumentORM(Base):
     __table_args__ = (
         UniqueConstraint("source_name", "version", name="uq_knowledge_document_source_version"),
         Index("ix_knowledge_documents_content_hash", "content_hash"),
+        Index(
+            "ix_knowledge_documents_active_source",
+            "source_name",
+            postgresql_where=text("is_active"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
@@ -144,6 +149,9 @@ class KnowledgeDocumentORM(Base):
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     ingested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
     metadata_json: Mapped[dict[str, Any]] = mapped_column(
         "metadata", JSONB, nullable=False, default=dict
     )
