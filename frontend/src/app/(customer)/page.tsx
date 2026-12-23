@@ -3,6 +3,13 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { brand } from "@/lib/brand";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Restaurant assistant demo",
+  description: "Explore a synthetic restaurant assistant prototype with grounded information and carefully bounded demo operations.",
+  alternates: { canonical: "/" },
+};
 
 const capabilities = [
   { number: "01", title: "Grounded answers", text: "The prototype can answer selected questions from supplied demo information and show its supporting sources." },

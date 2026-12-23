@@ -134,7 +134,8 @@ export function AssistantChat() {
     return () => window.clearTimeout(task);
   }, [loadHistory]);
   useEffect(() => {
-    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
   }, [turns, sending]);
 
   async function sendMessage(message = draft) {
@@ -176,7 +177,7 @@ export function AssistantChat() {
         <Button type="button" variant="secondary" size="small" onClick={() => void loadHistory()} disabled={loadingHistory || sending}>Reload history</Button>
       </div>
       {loadError && <div className="chat-error" role="alert"><strong>Conversation unavailable</strong><p>{loadError}</p><Button type="button" variant="secondary" onClick={() => void loadHistory()} disabled={loadingHistory}>Try loading again</Button></div>}
-      <ol className="chat-transcript" aria-label="Conversation history" aria-live="polite" ref={transcriptRef}>
+      <ol className="chat-transcript" role="log" aria-label="Conversation history" aria-live="polite" aria-relevant="additions text" ref={transcriptRef}>
         {loadingHistory && turns.length === 0 && <li className="history-loading" role="status">Loading conversation history…</li>}
         {!loadingHistory && !loadError && turns.length === 0 && <li className="chat-empty">
           <h2>Start with a demo question</h2>

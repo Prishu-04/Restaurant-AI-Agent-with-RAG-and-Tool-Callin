@@ -37,6 +37,7 @@ export function StaffWorkspaceShell({ children, displayName, role }: { children:
   }
 
   return <div className="staff-workspace">
+    <a className="staff-skip-link" href="#staff-main">Skip to staff content</a>
     <header className="staff-header">
       <Link className="staff-brand" href="/staff">Saffron Table <span>Staff</span></Link>
       <div className="staff-identity"><span>{displayName}<small>{role.replace("staff_", "")}</small></span><button type="button" onClick={() => void logout()} disabled={loggingOut}>{loggingOut ? "Signing out…" : "Sign out"}</button></div>
@@ -45,7 +46,7 @@ export function StaffWorkspaceShell({ children, displayName, role }: { children:
       <nav className="staff-nav" aria-label="Staff workspace">
         {links.map((link) => <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>{link.label}</Link>)}
       </nav>
-      <main className="staff-main">{children}</main>
+      <main id="staff-main" className="staff-main">{children}</main>
     </div>
     <footer className="staff-footer">Restricted operational workspace · Synthetic demonstration records</footer>
   </div>;

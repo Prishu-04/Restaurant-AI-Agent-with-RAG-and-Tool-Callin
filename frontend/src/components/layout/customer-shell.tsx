@@ -45,11 +45,12 @@ export function CustomerShell({ children }: { children: React.ReactNode }) {
           <nav className="desktop-navigation" aria-label="Main navigation">
             <NavigationLinks pathname={pathname} />
           </nav>
-          <button
-            className="mobile-menu-toggle"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-navigation"
+           <button
+             className="mobile-menu-toggle"
+             type="button"
+             aria-expanded={menuOpen}
+             aria-controls="mobile-navigation"
+             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             onClick={() => setMenuOpen((open) => !open)}
           >
             <span className="menu-icon" aria-hidden="true">{menuOpen ? "×" : "☰"}</span>

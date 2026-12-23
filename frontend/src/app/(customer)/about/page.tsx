@@ -6,6 +6,7 @@ import { brand } from "@/lib/brand";
 export const metadata: Metadata = {
   title: "About this demo",
   description: "How the restaurant assistant prototype works, what its synthetic data represents, and where its limits are.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {

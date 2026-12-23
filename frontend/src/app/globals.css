@@ -7,12 +7,12 @@
   --color-paper: #fffdf9;
   --color-espresso: #2b211c;
   --color-cocoa: #59483d;
-  --color-terracotta: #b85c3b;
+  --color-terracotta: #a34c30;
   --color-olive: #59634b;
   --color-brass: #b18a55;
   --color-muted: #695b52;
   --color-border: #e3d8cb;
-  --color-border-strong: #b8a99a;
+  --color-border-strong: #948273;
   --radius-card: 1.25rem;
   --radius-control: 0.75rem;
   --font-display-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
@@ -250,6 +250,8 @@ h1, h2 { font-family: var(--font-display-family); font-weight: 500; letter-spaci
 .chat-composer > p { margin: .2rem 0 0; color: var(--color-muted); font-size: .72rem; line-height: 1.5; }
 .staff-placeholder { display: grid; min-height: 100svh; place-items: center; padding: 1.5rem; }
 .staff-placeholder-inner { width: min(100%, 42rem); }
+.staff-skip-link { position: absolute; left: 1rem; top: -5rem; z-index: 100; border-radius: .5rem; background: var(--color-espresso); color: white; padding: .75rem 1rem; }
+.staff-skip-link:focus { top: 1rem; }
 .staff-title { margin: 1.5rem 0 .75rem; font-size: clamp(2rem, 5vw, 3rem); }
 .staff-copy { color: var(--color-cocoa); line-height: 1.75; }
 .boundary-page { display: grid; min-height: 100svh; align-content: center; justify-items: start; gap: 1rem; max-width: 48rem; margin: 0 auto; padding: 2rem; }

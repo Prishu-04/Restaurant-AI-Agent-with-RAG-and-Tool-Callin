@@ -5,6 +5,7 @@ import { AssistantChat } from "@/components/assistant/assistant-chat";
 export const metadata: Metadata = {
   title: "Assistant demo",
   description: "Ask the synthetic-data restaurant assistant and review backend-provided citations and statuses.",
+  robots: { index: false, follow: false },
 };
 
 export default function AssistantPage() {
