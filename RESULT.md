@@ -135,3 +135,35 @@ Résumé bullets:
 - Containerized API/UI and verified local Compose startup; hosted deployment remains **not deployed**.
 
 The README’s suggested CLI paths and acceptance criteria are project targets; the tested commands and current evidence are documented above and in `docs/phase-9-report.md`. The last post-edit full integration rerun and image rebuild were blocked by Docker Desktop’s read-only container metadata store, as recorded in that report.
+
+## Website extension pre-read and repository gap snapshot
+
+Read the four requested documents in full: `README.md`, `PHASE-BY-PHASE-PROMPTS.md`, `WEBSITE-DESIGN-IMPLEMENTATION-SPEC.md`, and `WEBSITE-UI-AND-DEPLOY-PHASE-PROMPTS.md`. This is an initial repository understanding for the upcoming Website Phase 0; it is not the Phase 0 audit deliverable or authorization to implement.
+
+### Existing foundation
+
+- Backend is a Python 3.12 FastAPI modular monolith with domain entities/policies, application use cases and ports, inbound HTTP/CLI adapters, outbound SQLAlchemy/pgvector, document parser, embedding and Gemini/Ollama adapters, and `app/bootstrap.py` composition root.
+- PostgreSQL/pgvector migrations and synthetic seed data exist. RAG ingestion is explicit; the online retriever uses multilingual 384-dimensional embeddings, exact cosine search, a relevance threshold, and citation metadata validation.
+- The agent uses deterministic intent routing and a bounded provider/tool loop. The typed allow-list supports menu search/details, owner-scoped order/reservation reads, availability, proposal-only reservation create/cancel, and handoff.
+- Reservation proposal, reject, confirm, ownership, expiry, idempotency and audit paths exist. Confirmation is a separate API request, not an LLM tool.
+- FastAPI exposes liveness/readiness; chat, history, tool dispatch, action read/confirm/reject, and session-scoped handoff create/status routes. Streamlit remains an HTTP-only demo client.
+- Docker Compose contains `db`, `api`, and `ui`; CI runs Python checks, PostgreSQL-backed tests, evaluation, and API/UI builds. Current hosted status is not deployed.
+- Repository has no `frontend/`, Node package manifest, or frontend lockfile. Existing presentation is Streamlit.
+
+### Website capability and risk snapshot
+
+| Website need | Observed backend state | Gap or architectural risk |
+|---|---|---|
+| Public menu page with categories and exact menu facts | Menu search/details are typed tools exposed by authenticated `POST /api/v1/tools/{tool_name}`. There is no dedicated public menu/category read endpoint. | Add a read-only menu API/use-case contract before showing operational data in the public page; do not expose tool dispatch as an accidental public catalogue API. |
+| Assistant and citations | `POST /api/v1/chat` is synchronous and returns message, language, citations, request ID, optional pending action and handoff state. History is `GET /api/v1/sessions/history`. | No streaming contract. Website should use request/response states unless a separately scoped backend change adds streaming. No endpoint to create arbitrary customer sessions was observed. |
+| Order lookup | Available through authenticated typed tool dispatch; ownership comes from server-injected demo context. | Current identity is a shared demo customer/session, not individual customer authentication. A browser-visible shared bearer token would not establish user identity. |
+| Reservation journey | Availability/proposal tools and authenticated action read/confirm/reject endpoints exist; writes retain backend confirmation and transaction checks. | UI must map exact DTO/errors and use action status/idempotency safely. No website implementation should claim a write from click state alone. |
+| Human handoff | Authenticated create/status routes are present and scoped to the originating demo session. | There is no staff queue/read-all/assign/resolve endpoint or staff view. The queue cannot be implemented as frontend-only state. |
+| Staff sign-in and dashboard | No staff identity, role/permission model, staff auth routes, staff-scoped use cases, or staff API endpoints were found in the inspected source/schema. Existing API auth is a shared configured demo bearer token plus a configured demo session ID. | This is the principal backend gap. Staff work requires a deliberate identity/session and role/object-scope design, application ports/use cases, API adapters, audit behavior, tests and likely an ADR before protected staff routes are exposed. Hiding routes in Next.js is not authorization. |
+| Next.js transport/deployment boundary | Existing API CORS allows configured origins, with local default for Streamlit; Compose publishes only loopback ports. No browser website or same-origin BFF exists. | Direct browser use would put the shared demo token in an untrusted client context and require explicit CORS/session/abuse decisions. A thin BFF can keep a server-held token out of bundles, but does not create per-user identity or secure staff authorization by itself. Choose only after the real auth contract is designed. |
+| Design/template attribution | Design spec selects Warm Premium and names Bistro, Vercel Chatbot and Shadboard as narrow UI references. No template code has been imported. | Before reuse, inspect exact revisions and license/notices and document copied files/changes. Do not assume their licenses or auth/data layers apply to this repository. |
+| Staff data and audit activity | Audit records are persisted for backend operations, but no staff-authorized activity API exists. Handoffs are session-owned. | Define the minimum staff-visible fields, actions and record scope on the backend; do not expose raw audit/provider traces or another user's data. |
+
+The selected product direction is a single Warm Premium website with public customer routes (`/`, `/menu`, `/assistant`, `/orders`, `/reservations`, `/about`, `/privacy`) and a separately protected staff workspace. Next.js is a presentation client; FastAPI remains the only business authority. The staff experience is not currently implementable securely with the existing shared demo authentication alone.
+
+No application code, dependencies, database schema, Docker configuration, or frontend files were changed for this pre-read. Existing test results are documented in `docs/phase-9-report.md`; tests were not rerun during this document review. Waiting for the Global Website Build Contract and Website Phase 0 instructions before creating the audit/API map/plan or starting implementation.
