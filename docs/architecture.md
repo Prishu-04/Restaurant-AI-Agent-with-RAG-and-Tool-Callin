@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Phase 0 recorded the target design. Phase 1 established the package/configuration and local-container foundation. Phase 2 added migration-managed persistence, owner-scoped lookups, and synthetic seed. Phase 3 adds offline document ingestion and online evidence retrieval. Phase 4 adds typed business tools and proposal/approval workflows. Phase 5 adds provider-neutral bounded orchestration and Gemini/Ollama adapters. Phase 6 adds authenticated versioned conversation/action/handoff routes and the Streamlit client.
+Current status: implemented phases 1–8 establish the modular monolith, persistence and retrieval, typed tools, confirmation-gated actions, provider adapters, authenticated HTTP/UI, evaluation/security evidence, and local container/CI/deployment documentation. Phase 9 is a documentation/evidence review. Hosted deployment and provider-backed live smoke journeys have not been verified.
 
 ## Context and container view
 
@@ -21,20 +21,21 @@ flowchart TB
     subgraph Offline[Controlled offline jobs]
         Seed[Seed CLI]
         Ingest[Ingestion CLI]
-        Eval[Evaluation CLI]
+        Eval[Read-only evaluation CLI]
     end
     LLM[Gemini API\noptional Ollama adapter]
     Emb[Multilingual embedding model\n384 dimensions]
     Customer --> UI -->|HTTPS / REST| API --> App
     App --> PG
     App --> Vec
-    App <-->|bounded calls| LLM
-    App <-->|batch embeddings| Emb
+        App <-->|bounded calls| LLM
+        App <-->|query/batch embeddings| Emb
     Seed --> PG
     Ingest --> Emb
     Ingest --> Vec
     Ingest --> PG
-    Eval --> API
+        Eval --> App
+        Eval --> PG
 ```
 
 For local development, Docker Compose runs `ui`, `api`, and `db` on a private network; only intended UI/API ports are published. For the optional hosted profile, the UI and API may be separate public-facing application deployments and PostgreSQL remains private/managed. No browser or model provider connects directly to the database.
@@ -52,13 +53,11 @@ flowchart LR
     LLM[LLM provider adapters] -.implements.-> PORTS
     EMB[Embedding adapter] -.implements.-> PORTS
     DOC[Document parser adapter] -.implements.-> PORTS
-    OBS[Telemetry / audit adapters] -.implements.-> PORTS
     ROOT[Composition root: app/bootstrap.py] -.wires.-> APP
     ROOT -.wires.-> DB
     ROOT -.wires.-> LLM
     ROOT -.wires.-> EMB
     ROOT -.wires.-> DOC
-    ROOT -.wires.-> OBS
 ```
 
 ### Implemented modules
@@ -96,7 +95,7 @@ Reservation language is parsed conservatively for explicit party size, relative 
 
 For Phase 6, `app/adapters/inbound/http/dependencies.py` owns settings, database-session, authenticated-context, orchestrator, and request-ID dependencies. `/api/v1` routes validate boundary schemas and call application use cases; the UI uses only `ui.api_client` and HTTP. Session IDs are treated as selectors and are checked against the configured demo session and persisted customer mapping after constant-time demo-token validation. The API persists only user/assistant text plus citation and pending-action references. Confirmation and rejection are separate authenticated requests; confirmation calls `ConfirmPendingAction` directly without model orchestration.
 
-Request IDs appear in response bodies/headers and safe structured errors. Configurable per-client request-rate and body-size limits apply before route handling; CORS uses the configured origin allow-list with credentials disabled. Handoff status is session-scoped. A staff UI is out of scope; the operator CLI view is documented in `README.md` as a PostgreSQL query available only through the database service.
+Request IDs appear in response bodies/headers and safe structured errors. Configurable per-client request-rate and body-size limits apply before route handling; CORS uses the configured origin allow-list with credentials disabled. Handoff status is session-scoped. There is no staff UI or dedicated operator CLI; operators with database access can inspect synthetic handoff records with PostgreSQL tooling.
 
 ## Relational model and transaction policy
 
@@ -207,18 +206,14 @@ uv run lint-imports
 
 Run `uv run pytest -q` for architecture and starter API tests. The workflow is `.github/workflows/ci.yml`. These are initial foundation checks and do not prove future modules conform unless their import contracts remain maintained.
 
-## Phase 3 status and limitations
+## Current implementation status
 
-Implemented: the Phase 1 and 2 foundations plus allow-listed document parsers, configurable section-aware chunking, lazy batched 384-dimensional embeddings, content-hash/version ingestion, exact cosine top-K search, metadata filters, sufficiency results, metadata-only citation formatting, reportable CLI ingestion, multilingual retrieval fixtures, and Recall@K evaluation. LLM conversation orchestration, public chat, and reservation writes are intentionally not implemented. Search starts with exact cosine distance; no ANN index is present. The measured baseline is recorded in `data/eval/retrieval-baseline.json`.
+- Knowledge flow: explicit seed/ingest CLI, allow-listed file parsers, section-aware chunks, 384-dimensional CPU Sentence Transformers embeddings, content hash/version replacement, exact cosine retrieval, threshold-based abstention, and citation ownership validation.
+- Agent and tools: deterministic English/Hindi intent router chooses a narrow set of typed tools. Gemini and Ollama implementations satisfy an application-owned provider contract. Tool dispatch validates Pydantic schemas and uses application use cases. The loop is capped by `AGENT_MAX_TOOL_TURNS`, context size and wall-clock timeout. This is bounded orchestration, not a general-purpose autonomous agent.
+- API and UI: authenticated `/api/v1` chat/history, tool dispatch, action read/confirm/reject, handoff create/status, and health endpoints. Streamlit uses only its HTTP client. Route handlers map DTOs/errors and invoke application services; business policies live in domain/application code.
+- Persistence: PostgreSQL/pgvector, SQLAlchemy async repositories, Unit of Work, and Alembic migrations. API and UI containers are non-root; local API/UI host ports are loopback-only and DB is private.
+- Evidence: CI runs import-linter and AST architecture checks, security/architecture tests, full pytest against PostgreSQL + pgvector, evaluation, API/UI builds, and Compose config. See `docs/phase-8-report.md` and the Phase 9 report for run links and final results.
 
-## Phase 4 status
+## Architecture limits
 
-Implemented: domain policies for menu queries, order status, reservation capacity/cancellation, pending action lifecycle, and handoff tickets; strict typed tool contracts; an allow-listed registry for five read operations, two proposal operations, and minimal human handoff; session-derived ownership; and an API-only confirmation/rejection boundary. Proposal calls write only `pending_actions` and audit records. Confirmation revalidates under row/day locks and atomically commits the reservation mutation, executed action result, and audit event. No LLM provider is connected. Write-safety test evidence is recorded in `docs/phase-4-report.md`.
-
-## Phase 5 status
-
-Implemented: provider-neutral LLM contracts, Gemini Interactions and capability-checked Ollama adapters, bilingual deterministic intent routing, versioned grounding/language/safety prompt policy, bounded tool orchestration, server-side reservation time normalization, and redacted structured traces. Deterministic fake-provider tests cover grounded citations, abstention, English/Hindi greetings, proposal-only reservation behavior, tool rejection, timezone conversion, and provider failure. No public conversation endpoint or final Streamlit conversation interaction is included. Provider behavior and test evidence are recorded in `docs/phase-5-report.md`.
-
-## Phase 6 status
-
-Implemented: authenticated `/api/v1/chat`, session-owned history, action read/confirm/reject, handoff submit/status, strict HTTP DTOs, normalized errors, request limits, and a Streamlit API client with exact-action confirmation cards. `tests/e2e/test_core_journeys.py` exercises policy citations, owned order lookup, rejected and confirmed reservation proposals, cross-session denial, handoff, history, health, docs, authentication, request size, and rate limits through HTTP. The route boundary architecture test rejects imports of outbound persistence internals. The e2e harness uses deterministic application-service doubles; real PostgreSQL write execution remains covered by the separate integration suite.
+Import contracts enforce domain independence, application-to-domain layering, and inbound/outbound adapter independence. `tests/architecture/test_import_boundaries.py` rejects UI imports of backend/database modules and HTTP v1 imports of outbound persistence internals. These checks do not prove all possible business behavior is correct. The in-process rate limiter is not shared across replicas. No separate telemetry exporter is implemented; runtime evidence is structured application logs and request IDs. There is no hosted topology verified. Exact cosine search has no ANN index. Integration and e2e coverage includes deterministic service doubles for HTTP journeys; database transaction guarantees are covered by PostgreSQL integration tests.

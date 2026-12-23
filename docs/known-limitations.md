@@ -1,0 +1,11 @@
+# Known limitations
+
+- **Model behavior:** Responses and tool arguments depend on the selected provider/model. Prompt and schema controls reduce risk but do not guarantee correctness. The offline evaluation does not measure live groundedness, model tool-call accuracy, end-to-end task completion, latency, or cost.
+- **Language coverage:** English and Hindi are targeted, but deterministic intent routing is rule-based. On `phase7-v1`, exact route accuracy was 46/60 (76.67%); unsupported paraphrases and mixed language may route incorrectly. Embedding multilingual support is not a quality guarantee.
+- **Synthetic data:** Menu, orders, reservations, customers, and session are fixtures. No real restaurant, POS, payment, or reservation provider is integrated. Never enter real customer, payment, or sensitive allergy information.
+- **Retrieval:** The curated evaluation is small. Recall@5 was 31/37 (83.78%) with 6 misses. Search is exact cosine top-K without ANN indexing, lexical hybrid search, or a production corpus-quality process. Citation validation cannot guarantee that every generated claim is supported.
+- **Provider dependence:** Gemini needs provider access/key/quota and may incur cost. Ollama must be reachable and advertise tool support. Provider outage, rate limit, or model changes can reduce availability or behavior quality.
+- **Security scope:** Demo bearer token/session binding is not user identity or production authentication. Rate limits are process-local, not distributed. Secret/email redaction is not general PII detection. No independent security audit or compliance certification has been performed.
+- **Deployment:** Local Compose was verified. Public hosted deployment is **not deployed**. Hosted network rules, backups, TLS, limits, secret rotation, and provider settings remain account-specific and unverified.
+- **Not implemented:** Real multi-tenant identity, staff/admin dashboard, operator handoff inbox UI, POS/payment integration, ordering writes, voice/WhatsApp/SMS, distributed quota/rate limiting, ANN/vector hybrid search, load/SLO testing, and production restore drills.
+- **Allergies:** Data may be incomplete or stale and the assistant is not medical advice. Guests with serious allergies must confirm directly with restaurant staff.

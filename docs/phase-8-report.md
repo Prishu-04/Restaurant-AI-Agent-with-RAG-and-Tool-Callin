@@ -24,7 +24,7 @@ Dependency direction/import contracts passed locally in Phase VIII validation (s
 - Local deployment smoke with `--skip-provider-chat`: liveness, readiness, owned order status, rejected proposal, confirmed proposal, and handoff passed. Live model chat/citation was skipped because no provider key is configured; this is not evidence for model chat. The smoke created a synthetic confirmed reservation and handoff in the isolated verification volume; the isolated project is removed after recording verification.
 - Full test suite against PostgreSQL/pgvector: **87 passed**, one Starlette deprecation warning. Ruff, format, lock, import contracts, and scoped mypy passed. Compose config validation passed. Secret scan of API/UI container logs found neither the configured demo token nor database password.
 - Hosted deployment: **not deployed**. No hosted credentials or URLs were provided, and no public core journeys were run.
-- GitHub Actions latest remote run: success at `2026-12-23T16:40:30Z`, run [51384511206](https://github.com/Prishu-04/Restaurant-AI-Agent-with-RAG-and-Tool-Callin/actions/runs/51384511206), on base commit `2d63e94e0735c749c05d949ed4c5085c81ef48f2`. It predates these uncommitted Phase VIII changes and does not validate them.
+- GitHub Actions run [51389996135](https://github.com/Prishu-04/Restaurant-AI-Agent-with-RAG-and-Tool-Callin/actions/runs/51389996135) completed successfully on Phase VIII commit `1257abf1dd0c69da451130e4e2efee45b2abe601`. It completed migrations, seed/ingest repeatability, Alembic check, Ruff lint/format, import contracts, scoped mypy, security tests, architecture tests, full pytest, evaluation, API/UI Docker builds, and Compose config validation.
 
 ## Remaining risks
 
